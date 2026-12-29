@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criteria API Guide</title>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#ffffff; --ink:#1c2333; --muted:#5d667a; --line:#e2e6f0;
+  --accent:#4f46e5; --accent-soft:#eceafe; --good:#0f9d6b; --good-soft:#dcf5ec;
+  --warn:#c77700; --warn-soft:#fff1d6; --bad:#d6336c; --bad-soft:#fde3ec;
+  --code-bg:#14192b; --code-ink:#dbe2f5; --code-dim:#7d89ab; --code-hl:#2b3566;
+  --kw:#c792ea; --str:#a5e075; --cmt:#6c7a9c; --typ:#7fdbff;
+  --c1:#4f46e5; --c2:#0f9d6b; --c3:#c77700; --c4:#d6336c;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1220; --panel:#171c2e; --ink:#e6eaf7; --muted:#93a0bd; --line:#262d45;
+  --accent:#8b83ff; --accent-soft:#25244d; --good:#3ddc9c; --good-soft:#12382c;
+  --warn:#ffb648; --warn-soft:#3b2d10; --bad:#ff7aa8; --bad-soft:#3d1a2a;
+  --code-bg:#0a0e1a; --code-hl:#243063;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code,pre,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+p code,li code,td code,.step code{background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px;font-size:.88em}
+a{color:var(--accent)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1280px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:24px 16px;border-right:1px solid var(--line)}
+nav h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+nav a{display:block;padding:7px 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:.93rem}
+nav a:hover{background:var(--accent-soft)}
+nav a.active{background:var(--accent);color:#fff}
+nav .progress{height:6px;background:var(--line);border-radius:9px;margin:14px 0 18px;overflow:hidden}
+nav .progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+main{padding:32px clamp(16px,4vw,48px) 120px;min-width:0}
+.topbar{display:none}
+@media(max-width:900px){
+  .shell{display:block}
+  nav{display:none}
+  .topbar{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px;border-bottom:1px solid var(--line);overflow:auto}
+  .topbar a{white-space:nowrap;text-decoration:none;padding:5px 11px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:.85rem}
+}
+
+/* type */
+h1{font-size:clamp(1.9rem,4vw,2.6rem);line-height:1.15;margin:0 0 8px}
+h2.sec{font-size:1.65rem;margin:0 0 4px;scroll-margin-top:16px}
+h3{font-size:1.15rem;margin:28px 0 8px}
+.lead{font-size:1.1rem;color:var(--muted);max-width:70ch}
+section{margin-top:64px}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-bottom:8px}
+.theme-btn{float:right;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.vocab{cursor:pointer;transition:.15s;border-left:4px solid var(--accent)}
+.vocab:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.vocab h4{margin:0 0 4px;font-family:ui-monospace,Consolas,monospace;font-size:1rem}
+.vocab .sql{font-size:.8rem;color:var(--muted)}
+.vocab .more{display:none;margin-top:8px;font-size:.92rem}
+.vocab.open .more{display:block}
+.callout{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid}
+.callout.tip{background:var(--good-soft);border-color:var(--good)}
+.callout.warn{background:var(--warn-soft);border-color:var(--warn)}
+.callout.sql{background:var(--accent-soft);border-color:var(--accent)}
+.callout b.t{display:block;margin-bottom:2px}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tr.dim{opacity:.32}
+tr.hit td{background:var(--good-soft)}
+tr.focus td{background:var(--accent-soft)}
+.cat{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.78rem;font-weight:600;color:#fff}
+
+/* code + stepper */
+.lab{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:1000px){.lab{grid-template-columns:1fr}}
+.codebox{background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:14px 0;overflow:auto;font-size:.84rem;line-height:1.55}
+.codebox .line{display:block;padding:0 16px 0 52px;position:relative;white-space:pre;border-left:3px solid transparent;transition:background .15s,opacity .15s}
+.codebox .line::before{content:attr(data-n);position:absolute;left:0;width:36px;text-align:right;color:var(--code-dim)}
+.codebox.focus .line{opacity:.35}
+.codebox.focus .line.on{opacity:1;background:var(--code-hl);border-left-color:var(--accent)}
+.k{color:var(--kw)} .s{color:var(--str)} .c{color:var(--cmt);font-style:italic} .t{color:var(--typ)}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;transition:.15s}
+.step:hover{border-color:var(--accent)}
+.step.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:var(--accent-soft)}
+.step .h{display:flex;gap:10px;align-items:center;font-weight:600}
+.step .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:.8rem}
+.step .b{display:none;margin-top:6px;font-size:.93rem;color:var(--ink)}
+.step.active .b{display:block}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.nav-btns{display:flex;gap:8px;margin-top:8px}
+button.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 14px;border-radius:8px;cursor:pointer;font:inherit;font-size:.9rem}
+button.btn:hover{border-color:var(--accent)}
+button.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* demo */
+.demo{border:2px dashed var(--line);border-radius:16px;padding:18px;margin:20px 0;background:var(--panel)}
+.demo>h4{margin:0 0 12px}
+.demo>h4::before{content:"▶ TRY IT  ";color:var(--accent);font-size:.75rem;letter-spacing:.08em}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}
+.ctl label{font-size:.9rem;display:flex;gap:6px;align-items:center}
+.ctl input[type=text],.ctl input[type=number]{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:120px;font:inherit}
+.sqlout{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:12px 16px;font-size:.84rem;white-space:pre-wrap;line-height:1.7;margin:10px 0}
+.sqlout .p{background:var(--code-hl);border-radius:4px;padding:1px 5px}
+.sqlout .off{opacity:.4}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+.bar{position:relative;height:14px;background:var(--line);border-radius:9px;min-width:120px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--accent)}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--bad);border-radius:2px}
+.badge{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px}
+.badge.y{background:var(--good-soft);color:var(--good)}
+.badge.n{background:var(--bad-soft);color:var(--bad)}
+.pipeline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 14px;font-size:.85rem}
+.pipeline span{padding:4px 11px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pipeline span.cur{background:var(--accent);color:#fff}
+.pipeline i{color:var(--muted);font-style:normal}
+
+/* quiz */
+.q{cursor:pointer}
+.q summary{font-weight:600}
+.q p{margin:8px 0 0}
+details.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+</style>
+</head>
+<body>
+
+<div class="topbar" id="topbar"></div>
+<div class="shell">
+<nav>
+  <h2>Criteria API Guide</h2>
+  <div class="progress"><i id="prog"></i></div>
+  <div id="navlinks"></div>
+</nav>
+
+<main>
+<button class="theme-btn" id="themeBtn">Toggle theme</button>
+<span class="tag">Learning guide · store project</span>
+<h1>Learn the JPA Criteria API<br>by reading your own queries</h1>
+<p class="lead">This page walks through the queries in <code>ProductCriteriaRepositoryImpl</code> from the simplest to the most advanced. Click any numbered step to highlight the code it explains. The "Try it" boxes run the same logic on sample data so you can see what each part does.</p>
+
+<div class="callout tip"><b class="t">How to use this page</b>
+Go in order. Each section builds on the previous one. Click steps, play with the controls, then try the quick questions at the end.</div>
+
+<!-- ============ PART 0 ============ -->
+<section id="s0">
+  <span class="tag">Part 0</span>
+  <h2 class="sec">The big idea</h2>
+  <p class="lead">Criteria API is a way to write a SQL/JPQL query as Java objects instead of as a string. Every piece of a query (the table, a condition, a sort order) becomes an object you create, combine and finally hand to the <code>EntityManager</code>.</p>
+
+  <h3>Why not just write JPQL strings?</h3>
+  <div class="grid">
+    <div class="card"><b>Strings are fixed</b><p>With <code>@Query("... where p.price between :min and :max")</code> the shape of the query is fixed. If <code>min</code> is optional you need a second query, or messy <code>(:min is null or ...)</code> tricks.</p></div>
+    <div class="card"><b>Objects are dynamic</b><p>With Criteria you build a list of conditions in plain Java: <code>if (min != null) predicates.add(...)</code>. Any combination of filters works with one method.</p></div>
+  </div>
+
+  <h3>The vocabulary (click a card)</h3>
+  <div class="grid" id="vocab"></div>
+
+  <h3>The five-step recipe</h3>
+  <p>Almost every Criteria query you write follows the same recipe. Once you know it, the code stops looking intimidating.</p>
+  <div class="pipeline">
+    <span>1 · CriteriaBuilder</span><i>→</i><span>2 · CriteriaQuery&lt;T&gt;</span><i>→</i><span>3 · from(...) Root &amp; joins</span><i>→</i><span>4 · select / where / groupBy / having / orderBy</span><i>→</i><span>5 · em.createQuery(cq).getResultList()</span>
+  </div>
+
+  <h3>SQL clause → Criteria call</h3>
+  <div class="card"><table>
+    <tr><th>SQL / JPQL</th><th>Criteria API</th></tr>
+    <tr><td><code>FROM Product p</code></td><td><code>Root&lt;Product&gt; p = cq.from(Product.class)</code></td></tr>
+    <tr><td><code>JOIN p.category c</code></td><td><code>Join&lt;Product,Category&gt; c = p.join("category")</code></td></tr>
+    <tr><td><code>SELECT p</code></td><td><code>cq.select(p)</code></td></tr>
+    <tr><td><code>p.price</code></td><td><code>p.get("price")</code></td></tr>
+    <tr><td><code>WHERE a AND b</code></td><td><code>cq.where(cb.and(a, b))</code> or <code>cq.where(a, b)</code></td></tr>
+    <tr><td><code>price &gt;= ?</code></td><td><code>cb.greaterThanOrEqualTo(path, value)</code></td></tr>
+    <tr><td><code>name LIKE ?</code></td><td><code>cb.like(path, "%x%")</code></td></tr>
+    <tr><td><code>x IN (...)</code></td><td><code>path.in(collection)</code></td></tr>
+    <tr><td><code>count(*), avg(x), max(x)</code></td><td><code>cb.count(p)</code>, <code>cb.avg(x)</code>, <code>cb.max(x)</code></td></tr>
+    <tr><td><code>GROUP BY a, b</code></td><td><code>cq.groupBy(a, b)</code></td></tr>
+    <tr><td><code>HAVING count(*) &gt; 2</code></td><td><code>cq.having(cb.greaterThan(count, 2L))</code></td></tr>
+    <tr><td><code>ORDER BY x DESC</code></td><td><code>cq.orderBy(cb.desc(x))</code></td></tr>
+    <tr><td><code>(SELECT ...)</code></td><td><code>cq.subquery(Type.class)</code></td></tr>
+  </table></div>
+
+  <div class="callout warn"><b class="t">Important: nothing runs until the very end</b>
+Everything before <code>em.createQuery(cq).getResultList()</code> only <i>describes</i> the query. No SQL is sent to the database while you are building. That is why you can freely add predicates in <code>if</code> blocks.</div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section id="s1">
+  <span class="tag">Part 1 · what you already had</span>
+  <h2 class="sec">findByCategory: dynamic filters</h2>
+  <p class="lead">Your original query. It shows the most useful Criteria pattern: collect optional conditions in a list, then apply them all at once.</p>
+  <div class="lab"><div><div class="codebox" id="code-base"></div><div class="nav-btns"><button class="btn" data-prev="base">← Prev</button><button class="btn primary" data-next="base">Next step →</button></div></div><div class="steps" id="steps-base"></div></div>
+  <div class="callout warn"><b class="t">Gotcha you hit earlier</b>
+<code>cb.lower(root.get("name"))</code> lowercases the <i>column</i> in SQL, but the pattern you pass is just a Java string. If you search for <code>"M"</code>, the SQL becomes <code>lower(name) LIKE '%M%'</code>, which can never match. So the pattern must be lowercased in Java too: <code>name.toLowerCase()</code>. I fixed that.</div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section id="s2">
+  <span class="tag">Part 2 · joins</span>
+  <h2 class="sec">search: join, IN, fetch, order by</h2>
+  <p class="lead">"Show me products whose name contains X, that belong to one of these categories, within a price range, sorted by category then price."</p>
+  <div class="callout sql"><b class="t">The SQL we want</b>
+<span class="mono">SELECT p.*, c.* FROM products p JOIN categories c ON c.id = p.category_id<br>WHERE lower(p.name) LIKE ? AND c.name IN (?, ?) AND p.price &gt;= ? AND p.price &lt;= ?<br>ORDER BY c.name ASC, p.price DESC</span></div>
+  <div class="lab"><div><div class="codebox" id="code-search"></div><div class="nav-btns"><button class="btn" data-prev="search">← Prev</button><button class="btn primary" data-next="search">Next step →</button></div></div><div class="steps" id="steps-search"></div></div>
+
+  <h3>Join vs join fetch: what is the difference?</h3>
+  <div class="grid">
+    <div class="card"><b><code>root.join("category")</code></b><p>Joins the table so you can use its columns in <code>WHERE</code> or <code>GROUP BY</code>. The returned <code>Product</code> objects still load their category <i>lazily or separately</i> depending on mapping.</p></div>
+    <div class="card"><b><code>root.fetch("category")</code></b><p>Joins <i>and</i> loads the category into each product in the same SQL. This avoids the "N+1 problem": 1 query for products plus 1 more for each product's category.</p></div>
+  </div>
+  <p class="hint">Hibernate returns an object that is both a <code>Fetch</code> and a <code>Join</code>, so we cast it and reuse it in <code>WHERE</code>. This works in Hibernate but is not guaranteed by the JPA spec.</p>
+  <div class="callout warn"><b class="t">Note about your mapping</b>
+<code>Product.category</code> is <code>@ManyToOne</code> with no <code>fetch</code> setting. The default for ManyToOne is <b>EAGER</b>, so categories are loaded anyway. With the plain Criteria query from Part 1, Hibernate would run extra selects per category. <code>fetch()</code> collapses that into one query.</div>
+
+  <div class="demo"><h4>Build the query</h4>
+    <div class="ctl">
+      <label>name contains <input type="text" id="sName" placeholder="e.g. o"></label>
+      <label>min <input type="number" id="sMin" placeholder="null"></label>
+      <label>max <input type="number" id="sMax" placeholder="null"></label>
+    </div>
+    <div class="ctl" id="sCats"></div>
+    <div class="sqlout mono" id="sSql"></div>
+    <table id="sTable"></table>
+    <p class="hint">Empty fields mean the argument is <code>null</code>, so that <code>if</code> does not run and no predicate is added. Watch the SQL change.</p>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section id="s3">
+  <span class="tag">Part 3 · group by &amp; having</span>
+  <h2 class="sec">getCategoryStats: aggregates and DTOs</h2>
+  <p class="lead">"For every category, how many products does it have, what is the average price and the most expensive one? Only show categories with at least N products."</p>
+  <div class="callout sql"><b class="t">The SQL we want</b>
+<span class="mono">SELECT c.id, c.name, count(p.id), avg(p.price), max(p.price)<br>FROM products p JOIN categories c ON c.id = p.category_id<br>GROUP BY c.id, c.name<br>HAVING count(p.id) &gt;= ?<br>ORDER BY avg(p.price) DESC</span></div>
+  <div class="lab"><div><div class="codebox" id="code-stats"></div><div class="nav-btns"><button class="btn" data-prev="stats">← Prev</button><button class="btn primary" data-next="stats">Next step →</button></div></div><div class="steps" id="steps-stats"></div></div>
+
+  <h3>Why does the query return a DTO and not a Product?</h3>
+  <p>Once you group, each result row is no longer a product. It is a summary of many products. So we change the query's result type: <code>cb.createQuery(CategoryStats.class)</code>, and use <code>cb.construct(...)</code> to say "call this constructor with these columns".</p>
+  <div class="callout warn"><b class="t">Types must match exactly</b>
+<code>count</code> returns <code>Long</code>, <code>avg</code> returns <code>Double</code> (even for a BigDecimal column), and <code>max</code> of a BigDecimal column returns <code>BigDecimal</code>. That is why <code>CategoryStats</code> has exactly those parameter types. A mismatch fails at runtime.</div>
+
+  <div class="demo"><h4>WHERE vs GROUP BY vs HAVING</h4>
+    <div class="ctl"><label>HAVING count ≥ <input type="range" id="gMin" min="1" max="4" value="2"> <b id="gMinV">2</b></label></div>
+    <div class="two">
+      <div><b>1. Rows after the JOIN</b><table id="gRows"></table></div>
+      <div><b>2. Grouped, then HAVING, then ORDER BY avg desc</b><table id="gGroups"></table></div>
+    </div>
+    <p class="hint">Rows are put into one bucket per category (GROUP BY), the aggregates are computed per bucket, then HAVING removes buckets that fail the test. <code>where</code> could never do that, because it runs before the buckets exist.</p>
+  </div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section id="s4">
+  <span class="tag">Part 4 · subqueries</span>
+  <h2 class="sec">findAboveCategoryAverage: correlated subquery</h2>
+  <p class="lead">"Which products cost more than the average product <i>in their own category</i>?" You cannot answer this with a single plain WHERE, because the average depends on the row being checked.</p>
+  <div class="callout sql"><b class="t">The SQL we want</b>
+<span class="mono">SELECT p.* FROM products p<br>WHERE p.price &gt; (SELECT avg(p2.price) FROM products p2 WHERE p2.category_id = p.category_id)</span></div>
+  <div class="lab"><div><div class="codebox" id="code-sub"></div><div class="nav-btns"><button class="btn" data-prev="sub">← Prev</button><button class="btn primary" data-next="sub">Next step →</button></div></div><div class="steps" id="steps-sub"></div></div>
+
+  <div class="callout tip"><b class="t">What "correlated" means</b>
+The inner query mentions something from the outer query (<code>product.get("category")</code>). So conceptually it is re-evaluated for every outer row, each time with that row's category.</div>
+
+  <div class="demo"><h4>Click a product to see the inner query run for it</h4>
+    <table id="subTable"></table>
+    <p class="hint" id="subHint">The red line on each bar is the average price of that product's category.</p>
+  </div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section id="s5">
+  <span class="tag">Part 5 · many-to-many</span>
+  <h2 class="sec">findMostWishlisted: joining from the other side</h2>
+  <p class="lead">"Which products appear on the most wishlists?" The wishlist is stored in the <code>wishlist</code> join table, and only <code>User</code> knows about it (<code>User.wishList</code>).</p>
+  <div class="callout warn"><b class="t">Key insight</b>
+A join can only follow a relationship that exists as a field. <code>Product</code> has no <code>users</code> field, so <code>product.join("users")</code> is impossible. Instead we <b>start from User</b>, join <code>wishList</code> to reach products, and then group by product.</div>
+  <div class="callout sql"><b class="t">The SQL we want</b>
+<span class="mono">SELECT p.id, p.name, count(u.id)<br>FROM users u JOIN wishlist w ON w.user_id = u.id JOIN products p ON p.id = w.product_id<br>GROUP BY p.id, p.name HAVING count(u.id) &gt;= ? ORDER BY count(u.id) DESC, p.name</span></div>
+  <div class="lab"><div><div class="codebox" id="code-wish"></div><div class="nav-btns"><button class="btn" data-prev="wish">← Prev</button><button class="btn primary" data-next="wish">Next step →</button></div></div><div class="steps" id="steps-wish"></div></div>
+
+  <div class="demo"><h4>Users → join → group</h4>
+    <div class="ctl"><label>HAVING count ≥ <input type="range" id="wMin" min="1" max="3" value="1"> <b id="wMinV">1</b></label></div>
+    <div class="two">
+      <div><b>Rows after <code>JOIN u.wishList</code></b> (one row per user + product pair)<table id="wRows"></table></div>
+      <div><b>After GROUP BY product</b><table id="wGroups"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="s6">
+  <span class="tag">Check yourself</span>
+  <h2 class="sec">Quick questions</h2>
+  <p class="lead">Try to answer in your head first, then click to reveal.</p>
+  <details class="q"><summary>1. Why do we call <code>cb.like(cb.lower(...), "%" + name.toLowerCase() + "%")</code> and not just pass <code>name</code>?</summary><p>The column is lowercased inside SQL, but the pattern is a plain Java value. Both sides must be lowercase for a case-insensitive match.</p></details>
+  <details class="q"><summary>2. What happens if all four arguments of <code>search</code> are null?</summary><p>The predicate list is empty, <code>cb.and()</code> of nothing is "true", so you get every product that has a category, sorted by category name then price descending.</p></details>
+  <details class="q"><summary>3. In <code>getCategoryStats</code>, what error would you get if you removed <code>category.get("name")</code> from <code>groupBy</code> but kept it in the select?</summary><p>The database rejects the query: a selected column must be either in GROUP BY or inside an aggregate function.</p></details>
+  <details class="q"><summary>4. Why is the HAVING condition not placed in <code>where</code>?</summary><p><code>where</code> filters individual rows before grouping, where <code>count</code> does not exist yet. <code>having</code> filters groups after aggregation.</p></details>
+  <details class="q"><summary>5. Why does the subquery use <code>cq.subquery(Double.class)</code> and not <code>BigDecimal.class</code>?</summary><p>Because <code>cb.avg</code> returns <code>Double</code>. The subquery's declared result type must match what it selects.</p></details>
+  <details class="q"><summary>6. Why does <code>findMostWishlisted</code> start from <code>User</code>?</summary><p>The relationship is mapped only on <code>User</code>, and joins can only follow mapped fields. Starting from <code>Product</code> there is no path to the wishlist table.</p></details>
+  <details class="q"><summary>7. What is the difference between <code>Root</code> and <code>Join</code>?</summary><p>A <code>Root</code> is an entity you start with (<code>FROM</code>). A <code>Join</code> is reached from a root (or another join) by following a relationship. Both let you call <code>get("field")</code>.</p></details>
+
+  <h3>Where to go next</h3>
+  <ul>
+    <li>Add a <code>LEFT</code> join (<code>JoinType.LEFT</code>) to list categories even if they have zero products.</li>
+    <li>Use <code>cb.or(...)</code> and <code>cb.not(...)</code> to combine conditions differently.</li>
+    <li>Try <code>cb.selectCase()</code> for CASE WHEN expressions.</li>
+    <li>Learn the static metamodel (<code>Product_.price</code>) to replace string attribute names with compile-checked ones.</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const CAT_COLOR = {Electronics:'#4f46e5', Books:'#0f9d6b', Clothing:'#c77700', Toys:'#d6336c'};
+const PRODUCTS = [
+  {id:1,name:'Wireless Mouse',price:25,cat:'Electronics'},
+  {id:2,name:'Mechanical Keyboard',price:80,cat:'Electronics'},
+  {id:3,name:'USB Cable',price:10,cat:'Electronics'},
+  {id:4,name:'Java Concurrency in Practice',price:45,cat:'Books'},
+  {id:5,name:'Clean Code',price:35,cat:'Books'},
+  {id:6,name:'T-Shirt',price:15,cat:'Clothing'},
+  {id:7,name:'Jacket',price:120,cat:'Clothing'},
+  {id:8,name:'Board Game',price:30,cat:'Toys'}
+];
+const USERS = [
+  {name:'Asha', wish:[1,2,5]},
+  {name:'Ben',  wish:[1,5,7]},
+  {name:'Chen', wish:[1,4]},
+  {name:'Dev',  wish:[5]}
+];
+const pill = c => `<span class="cat" style="background:${CAT_COLOR[c]}">${c}</span>`;
+const byId = id => PRODUCTS.find(p=>p.id===id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ---------- code listings: //#tag marks lines belonging to a step ---------- */
+const LESSONS = {
+base:{
+code:`public List<Product> findByCategory(String name, BigDecimal minPrice, BigDecimal maxPrice) {
+    CriteriaBuilder cb = em.getCriteriaBuilder();                       //#cb
+    CriteriaQuery<Product> cq = cb.createQuery(Product.class);          //#cq
+    Root<Product> root = cq.from(Product.class);                        //#root
+    List<Predicate> predicates = new ArrayList<>();                     //#list
+
+    if (name != null) {                                                 //#name
+        predicates.add(cb.like(cb.lower(root.get("name")),              //#name
+                "%" + name.toLowerCase() + "%"));                       //#name
+    }                                                                   //#name
+    if (minPrice != null) {                                             //#price
+        predicates.add(cb.greaterThanOrEqualTo(root.get("price"), minPrice)); //#price
+    }                                                                   //#price
+    if (maxPrice != null) {                                             //#price
+        predicates.add(cb.lessThanOrEqualTo(root.get("price"), maxPrice)); //#price
+    }                                                                   //#price
+    cq.select(root).where(predicates.toArray(new Predicate[0]));        //#where
+    return em.createQuery(cq).getResultList();                          //#run
+}`,
+steps:[
+ ['cb','Get the CriteriaBuilder','The builder is the factory for everything: conditions (<code>like</code>, <code>equal</code>), functions (<code>lower</code>, <code>count</code>), and the query itself. You always get it from the <code>EntityManager</code>.'],
+ ['cq','Create the CriteriaQuery','<code>CriteriaQuery&lt;Product&gt;</code> is the empty query. The generic type is the <b>result type</b>: what each returned row will be. Here it is <code>Product</code>.'],
+ ['root','Pick the FROM entity','<code>cq.from(Product.class)</code> returns a <code>Root&lt;Product&gt;</code>, the equivalent of <code>FROM Product p</code>. You use <code>root</code> to refer to columns: <code>root.get("price")</code>.'],
+ ['list','A list of conditions','A <code>Predicate</code> is one boolean condition. We start with an empty list and add to it only when an argument was given. This is what makes the query dynamic.'],
+ ['name','Optional text filter','<code>root.get("name")</code> is the column, <code>cb.lower(...)</code> wraps it in <code>lower()</code>, and <code>cb.like</code> adds the <code>LIKE</code>. The <code>%</code> signs mean "contains".'],
+ ['price','Optional price range','<code>greaterThanOrEqualTo</code> is <code>&gt;=</code> and <code>lessThanOrEqualTo</code> is <code>&lt;=</code>. Either bound can be skipped independently.'],
+ ['where','Apply all conditions','<code>where(Predicate...)</code> takes varargs and combines them with AND. An empty array means no WHERE clause at all.'],
+ ['run','Run it','Only now is SQL generated and sent. <code>createQuery(cq)</code> turns the description into an executable <code>TypedQuery</code>, and <code>getResultList()</code> runs it.']
+]},
+
+search:{
+code:`public List<Product> search(String name, Collection<String> categoryNames,
+                            BigDecimal minPrice, BigDecimal maxPrice) {
+    CriteriaBuilder cb = em.getCriteriaBuilder();
+    CriteriaQuery<Product> cq = cb.createQuery(Product.class);
+    Root<Product> product = cq.from(Product.class);
+
+    Fetch<Product, Category> categoryFetch = product.fetch("category", JoinType.INNER);  //#fetch
+    Join<Product, Category> category = (Join<Product, Category>) categoryFetch;           //#fetch
+
+    List<Predicate> predicates = new ArrayList<>();
+    if (name != null && !name.isBlank()) {                               //#name
+        predicates.add(cb.like(cb.lower(product.get("name")),            //#name
+                "%" + name.toLowerCase() + "%"));                        //#name
+    }                                                                    //#name
+    if (categoryNames != null && !categoryNames.isEmpty()) {             //#in
+        predicates.add(category.get("name").in(categoryNames));          //#in
+    }                                                                    //#in
+    if (minPrice != null) {                                              //#range
+        predicates.add(cb.greaterThanOrEqualTo(product.get("price"), minPrice)); //#range
+    }                                                                    //#range
+    if (maxPrice != null) {                                              //#range
+        predicates.add(cb.lessThanOrEqualTo(product.get("price"), maxPrice)); //#range
+    }                                                                    //#range
+
+    cq.select(product)                                                   //#where
+            .where(cb.and(predicates.toArray(new Predicate[0])))         //#where
+            .orderBy(cb.asc(category.get("name")),                       //#order
+                     cb.desc(product.get("price")));                     //#order
+
+    return em.createQuery(cq).getResultList();
+}`,
+steps:[
+ ['fetch','JOIN FETCH the category','<code>fetch("category", INNER)</code> follows the <code>Product.category</code> field and generates <code>JOIN categories</code>. It also loads the category into each product, so no extra queries are needed later. The string <code>"category"</code> is the <b>Java field name</b>, not the column name.<br><br>Casting to <code>Join</code> lets us also use the joined table in WHERE and ORDER BY.'],
+ ['name','Name filter','Same pattern as Part 1. The extra <code>isBlank()</code> check treats an empty string like null.'],
+ ['in','IN on a joined column','<code>category.get("name")</code> is a column of the <i>joined</i> table. <code>.in(collection)</code> produces <code>c.name IN (?, ?, ...)</code>. Only added if you passed some category names.'],
+ ['range','Price range','Identical to Part 1: each bound is optional and independent.'],
+ ['where','Combine with AND','<code>cb.and(array)</code> joins all collected predicates with AND. With an empty array it is simply always true.'],
+ ['order','Sort by two columns','<code>orderBy</code> accepts several <code>Order</code> objects: first by category name ascending, and rows with the same category by price descending. Note you can sort by a joined table\'s column.']
+]},
+
+stats:{
+code:`public List<CategoryStats> getCategoryStats(long minProductCount) {
+    CriteriaBuilder cb = em.getCriteriaBuilder();
+    CriteriaQuery<CategoryStats> cq = cb.createQuery(CategoryStats.class);    //#type
+    Root<Product> product = cq.from(Product.class);
+    Join<Product, Category> category = product.join("category");              //#join
+
+    var productCount = cb.count(product);                                     //#agg
+    var avgPrice = cb.avg(product.<BigDecimal>get("price"));                  //#agg
+
+    cq.select(cb.construct(CategoryStats.class,                               //#construct
+                    category.get("id"),                                       //#construct
+                    category.get("name"),                                     //#construct
+                    productCount,                                             //#construct
+                    avgPrice,                                                 //#construct
+                    cb.max(product.<BigDecimal>get("price"))))                //#construct
+            .groupBy(category.get("id"), category.get("name"))                 //#group
+            .having(cb.greaterThanOrEqualTo(productCount, minProductCount))   //#having
+            .orderBy(cb.desc(avgPrice));                                      //#order
+
+    return em.createQuery(cq).getResultList();
+}`,
+steps:[
+ ['type','Result type is a DTO','We no longer return <code>Product</code>. Each row is a summary, so the query\'s type is <code>CategoryStats</code>. This type is what <code>getResultList()</code> will give back.'],
+ ['join','Plain JOIN','<code>product.join("category")</code> joins the table without fetching it (we do not need entities, only columns). Default is an inner join.'],
+ ['agg','Aggregate expressions as variables','<code>cb.count</code> and <code>cb.avg</code> return <code>Expression</code> objects. Saving them in variables lets us use the <b>same</b> expression in select, having and order by without retyping it. <code>&lt;BigDecimal&gt;get("price")</code> tells Java the column\'s type.'],
+ ['construct','Build the DTO with construct','<code>cb.construct(Class, args...)</code> means "for every row call <code>new CategoryStats(id, name, count, avg, max)</code>". Argument order and types must match the record constructor.'],
+ ['group','GROUP BY','Rows with the same category id and name are merged into one. Every selected column that is not an aggregate must be listed here, otherwise the database refuses the query.'],
+ ['having','HAVING','Keeps only groups where the count is at least the argument. This is a filter on <i>groups</i>, run after aggregation.'],
+ ['order','Order by an aggregate','Sorting by the average price, highest first. We reuse the <code>avgPrice</code> variable.']
+]},
+
+sub:{
+code:`public List<Product> findAboveCategoryAverage() {
+    CriteriaBuilder cb = em.getCriteriaBuilder();
+    CriteriaQuery<Product> cq = cb.createQuery(Product.class);
+    Root<Product> product = cq.from(Product.class);                           //#outer
+
+    Subquery<Double> avgInCategory = cq.subquery(Double.class);               //#sub
+    Root<Product> other = avgInCategory.from(Product.class);                  //#subroot
+    avgInCategory.select(cb.avg(other.<BigDecimal>get("price")))              //#subsel
+            .where(cb.equal(other.get("category"),                            //#corr
+                            product.get("category")));                        //#corr
+
+    cq.select(product)                                                        //#cmp
+            .where(cb.greaterThan(                                            //#cmp
+                    cb.toDouble(product.<BigDecimal>get("price")),            //#cmp
+                    avgInCategory));                                          //#cmp
+
+    return em.createQuery(cq).getResultList();
+}`,
+steps:[
+ ['outer','The outer query','A normal query over all products. <code>product</code> is the outer root that the subquery will refer to.'],
+ ['sub','Create the subquery','<code>cq.subquery(Double.class)</code>: a query inside the query. The type is what it returns (a single average, which is a <code>Double</code>). It is created from the <b>outer</b> <code>cq</code>.'],
+ ['subroot','A separate root for the inner query','The inner query needs its own <code>FROM</code>. It is the same table, but a different alias (<code>p2</code> in the SQL), so the inner rows are not confused with the outer row.'],
+ ['subsel','What the subquery returns','The average price. Because it returns one value per execution, it can be used where a single number is expected.'],
+ ['corr','The correlation','<code>other.category = product.category</code>: the inner query uses the outer row. This line is what makes it "the average of <i>this product\'s</i> category" rather than the overall average.'],
+ ['cmp','Compare to the subquery','<code>cb.greaterThan(x, subquery)</code> works because a <code>Subquery</code> is an <code>Expression</code>. <code>price</code> is BigDecimal but the average is Double, so <code>cb.toDouble</code> converts first.']
+]},
+
+wish:{
+code:`public List<WishlistCount> findMostWishlisted(long minWishes) {
+    CriteriaBuilder cb = em.getCriteriaBuilder();
+    CriteriaQuery<WishlistCount> cq = cb.createQuery(WishlistCount.class);
+
+    Root<User> user = cq.from(User.class);                                    //#root
+    Join<User, Product> product = user.join("wishList");                      //#join
+
+    var wishCount = cb.count(user);                                           //#count
+
+    cq.select(cb.construct(WishlistCount.class,                               //#sel
+                    product.get("id"), product.get("name"), wishCount))       //#sel
+            .groupBy(product.get("id"), product.get("name"))                  //#group
+            .having(cb.greaterThanOrEqualTo(wishCount, minWishes))            //#having
+            .orderBy(cb.desc(wishCount), cb.asc(product.get("name")));        //#order
+
+    return em.createQuery(cq).getResultList();
+}`,
+steps:[
+ ['root','Start from User','The mapped relationship lives on <code>User</code>, so <code>User</code> must be the root, even though we want to report on products.'],
+ ['join','Join the many-to-many','<code>user.join("wishList")</code> follows <code>User.wishList</code>. Hibernate adds <b>two</b> joins for you: users → <code>wishlist</code> table → products. You never mention the join table.'],
+ ['count','Count users','After the join there is one row per (user, product) pair. Counting users per product tells us how many wishlists contain it.'],
+ ['sel','Select into a DTO','Same technique as Part 3: <code>construct</code> with product id, name and the count.'],
+ ['group','Group by product','All rows for the same product become one group. The count is computed inside each group.'],
+ ['having','Minimum wishes','Drop products with fewer wishes than the argument.'],
+ ['order','Sort','Most wished first. A second sort key (name) breaks ties so the result order is stable.']
+]}
+};
+
+/* ---------- code renderer + stepper ---------- */
+function highlight(raw){
+  return esc(raw).replace(/(\/\/.*$)|("(?:[^"\\]|\\.)*")|\b(new|var|return|if|public|null|final)\b|\b([A-Z][A-Za-z]*)\b/gm,
+    (m,c,s,k,t)=> c?`<span class="c">${c}</span>` : s?`<span class="s">${s}</span>` : k?`<span class="k">${k}</span>` : `<span class="t">${t}</span>`);
+}
+const state = {};
+function buildLesson(key){
+  const L = LESSONS[key];
+  const box = document.getElementById('code-'+key);
+  const stepsEl = document.getElementById('steps-'+key);
+  box.innerHTML = L.code.split('\n').map((ln,i)=>{
+    const m = ln.match(/\s*\/\/#(\w+)\s*$/);
+    const tag = m ? m[1] : '';
+    const text = m ? ln.replace(/\s*\/\/#\w+\s*$/,'') : ln;
+    return `<span class="line" data-n="${i+1}" data-t="${tag}">${highlight(text)||' '}</span>`;
+  }).join('');
+  stepsEl.innerHTML = L.steps.map((s,i)=>`<div class="step" data-i="${i}"><div class="h"><span class="n">${i+1}</span>${s[1]}</div><div class="b">${s[2]}</div></div>`).join('')
+    + '<p class="hint">Click a step to highlight its code.</p>';
+  stepsEl.querySelectorAll('.step').forEach(el=>el.addEventListener('click',()=>setStep(key,+el.dataset.i)));
+  state[key] = -1;
+}
+function setStep(key,i){
+  const L = LESSONS[key]; const n = L.steps.length;
+  if(i<0) i=n-1; if(i>=n) i=0;
+  state[key]=i;
+  const tag = L.steps[i][0];
+  const box = document.getElementById('code-'+key);
+  box.classList.add('focus');
+  box.querySelectorAll('.line').forEach(l=>l.classList.toggle('on',l.dataset.t===tag));
+  document.querySelectorAll('#steps-'+key+' .step').forEach((el,j)=>el.classList.toggle('active',j===i));
+  const first = box.querySelector('.line.on'); if(first){ const r=first.getBoundingClientRect(), b=box.getBoundingClientRect(); if(r.top<b.top||r.bottom>b.bottom) first.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+}
+Object.keys(LESSONS).forEach(buildLesson);
+document.querySelectorAll('[data-next]').forEach(b=>b.addEventListener('click',()=>setStep(b.dataset.next,state[b.dataset.next]+1)));
+document.querySelectorAll('[data-prev]').forEach(b=>b.addEventListener('click',()=>setStep(b.dataset.prev,state[b.dataset.prev]-1)));
+
+/* ---------- vocab cards ---------- */
+const VOCAB = [
+ ['EntityManager','the door to the database','Creates queries and the CriteriaBuilder. Spring injects it for you (<code>@RequiredArgsConstructor</code> + a final field).'],
+ ['CriteriaBuilder cb','the factory','Creates every piece: predicates, functions, aggregates, orderings, and the query.'],
+ ['CriteriaQuery&lt;T&gt; cq','the query itself','T is the type of each result row. You attach select, where, groupBy, having and orderBy to it.'],
+ ['Root&lt;X&gt;','FROM X','The starting entity. <code>root.get("field")</code> gives a column reference.'],
+ ['Join&lt;X,Y&gt;','JOIN','Reached from a root by following a mapped field. Also supports <code>get(...)</code>.'],
+ ['Path / Expression','a column or a value','<code>root.get("price")</code> is a Path. <code>cb.avg(...)</code> is an Expression. Both can be used inside other expressions.'],
+ ['Predicate','a true/false condition','Result of <code>cb.equal</code>, <code>cb.like</code>, <code>cb.and</code>, ... Used in <code>where</code> and <code>having</code>.'],
+ ['Subquery&lt;T&gt;','a query in a query','Created with <code>cq.subquery(...)</code>. Behaves like an Expression of type T.']
+];
+document.getElementById('vocab').innerHTML = VOCAB.map(v=>`<div class="card vocab"><h4>${v[0]}</h4><div class="sql">${v[1]}</div><div class="more">${v[2]}</div></div>`).join('');
+document.querySelectorAll('.vocab').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('open')));
+
+/* ---------- demo: search ---------- */
+const sCats = document.getElementById('sCats');
+sCats.innerHTML = '<span>categories IN:</span>' + Object.keys(CAT_COLOR).map(c=>`<label><input type="checkbox" value="${c}"> ${c}</label>`).join('');
+function runSearch(){
+  const name = document.getElementById('sName').value.trim().toLowerCase();
+  const min = document.getElementById('sMin').value, max = document.getElementById('sMax').value;
+  const cats = [...sCats.querySelectorAll('input:checked')].map(i=>i.value);
+  const conds = [];
+  const on = (cond, txt) => conds.push({on:cond, txt});
+  on(!!name, `lower(p.name) LIKE '%${name}%'`);
+  on(cats.length>0, `c.name IN (${cats.map(c=>`'${c}'`).join(', ')})`);
+  on(min!=='', `p.price >= ${min}`);
+  on(max!=='', `p.price <= ${max}`);
+  const active = conds.filter(c=>c.on);
+  document.getElementById('sSql').innerHTML =
+    `SELECT p.*, c.*\nFROM products p JOIN categories c ON c.id = p.category_id\n` +
+    (active.length ? 'WHERE ' + active.map(c=>`<span class="p">${esc(c.txt)}</span>`).join('\n  AND ') : '<span class="off">-- no predicates: list is empty, WHERE is omitted</span>') +
+    `\nORDER BY c.name ASC, p.price DESC`;
+  const rows = PRODUCTS.filter(p=>(!name||p.name.toLowerCase().includes(name)) && (!cats.length||cats.includes(p.cat)) && (min===''||p.price>=+min) && (max===''||p.price<=+max))
+    .sort((a,b)=>a.cat.localeCompare(b.cat) || b.price-a.price);
+  document.getElementById('sTable').innerHTML = '<tr><th>Product</th><th>Category</th><th>Price</th></tr>' +
+    (rows.map(p=>`<tr><td>${p.name}</td><td>${pill(p.cat)}</td><td>${p.price}</td></tr>`).join('') || '<tr><td colspan="3">No rows match.</td></tr>');
+}
+document.querySelectorAll('#sName,#sMin,#sMax,#sCats input').forEach(e=>e.addEventListener('input',runSearch));
+runSearch();
+
+/* ---------- demo: group by ---------- */
+function groups(){
+  const m = {};
+  PRODUCTS.forEach(p=>{ (m[p.cat] ||= []).push(p); });
+  return Object.entries(m).map(([cat,list])=>({cat,count:list.length,avg:list.reduce((s,p)=>s+p.price,0)/list.length,max:Math.max(...list.map(p=>p.price))}));
+}
+function runGroup(){
+  const min = +document.getElementById('gMin').value;
+  document.getElementById('gMinV').textContent = min;
+  document.getElementById('gRows').innerHTML = '<tr><th>Product</th><th>Category</th><th>Price</th></tr>' +
+    PRODUCTS.map(p=>`<tr><td>${p.name}</td><td>${pill(p.cat)}</td><td>${p.price}</td></tr>`).join('');
+  const g = groups().sort((a,b)=>b.avg-a.avg);
+  document.getElementById('gGroups').innerHTML = '<tr><th>Category</th><th>count</th><th>avg</th><th>max</th><th>HAVING</th></tr>' +
+    g.map(x=>{ const ok = x.count>=min; return `<tr class="${ok?'hit':'dim'}"><td>${pill(x.cat)}</td><td>${x.count}</td><td>${x.avg.toFixed(1)}</td><td>${x.max}</td><td><span class="badge ${ok?'y':'n'}">${ok?'kept':'removed'}</span></td></tr>`; }).join('');
+}
+document.getElementById('gMin').addEventListener('input',runGroup); runGroup();
+
+/* ---------- demo: subquery ---------- */
+const avgOf = cat => { const l=PRODUCTS.filter(p=>p.cat===cat); return l.reduce((s,p)=>s+p.price,0)/l.length; };
+let subSel = null;
+function runSub(){
+  const maxP = 125;
+  const rows = [...PRODUCTS].sort((a,b)=>a.cat.localeCompare(b.cat)||a.price-b.price);
+  document.getElementById('subTable').innerHTML = '<tr><th>Product</th><th>Category</th><th>Price</th><th style="width:34%">Price vs category average</th><th>Result</th></tr>' +
+    rows.map(p=>{
+      const avg = avgOf(p.cat), above = p.price>avg;
+      const cls = subSel==null ? '' : (subSel.cat===p.cat ? 'focus' : 'dim');
+      return `<tr class="${cls}" data-id="${p.id}" style="cursor:pointer"><td>${p.name}</td><td>${pill(p.cat)}</td><td>${p.price}</td>
+        <td><div class="bar"><i style="width:${p.price/maxP*100}%;background:${CAT_COLOR[p.cat]}"></i><b style="left:${avg/maxP*100}%"></b></div></td>
+        <td><span class="badge ${above?'y':'n'}">${above?'returned':'filtered out'}</span></td></tr>`;
+    }).join('');
+  document.querySelectorAll('#subTable tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>{
+    const p = byId(+tr.dataset.id); subSel = (subSel&&subSel.id===p.id)?null:p; runSub();
+    const h = document.getElementById('subHint');
+    if(subSel){ const l=PRODUCTS.filter(x=>x.cat===p.cat); const avg=avgOf(p.cat);
+      h.innerHTML = `Outer row: <b>${p.name}</b> (${p.price}). Inner query scans only <b>${p.cat}</b> products [${l.map(x=>x.price).join(', ')}], so avg = <b>${avg.toFixed(1)}</b>. ${p.price} &gt; ${avg.toFixed(1)} is <b>${p.price>avg}</b>.`;
+    } else h.textContent = 'The red line on each bar is the average price of that product\'s category.';
+  }));
+}
+runSub();
+
+/* ---------- demo: wishlist ---------- */
+function runWish(){
+  const min = +document.getElementById('wMin').value;
+  document.getElementById('wMinV').textContent = min;
+  const rows = USERS.flatMap(u=>u.wish.map(id=>({u:u.name,p:byId(id)})));
+  document.getElementById('wRows').innerHTML = '<tr><th>User</th><th>Product</th></tr>' + rows.map(r=>`<tr><td>${r.u}</td><td>${r.p.name}</td></tr>`).join('');
+  const cnt = {}; rows.forEach(r=>{ cnt[r.p.id]=(cnt[r.p.id]||0)+1; });
+  const g = Object.entries(cnt).map(([id,c])=>({p:byId(+id),c})).sort((a,b)=>b.c-a.c||a.p.name.localeCompare(b.p.name));
+  document.getElementById('wGroups').innerHTML = '<tr><th>Product</th><th>count(u)</th><th>HAVING</th></tr>' +
+    g.map(x=>{ const ok=x.c>=min; return `<tr class="${ok?'hit':'dim'}"><td>${x.p.name}</td><td>${x.c}</td><td><span class="badge ${ok?'y':'n'}">${ok?'kept':'removed'}</span></td></tr>`; }).join('');
+}
+document.getElementById('wMin').addEventListener('input',runWish); runWish();
+
+/* ---------- nav, progress, theme ---------- */
+const SECTIONS = [['s0','0 · Big idea'],['s1','1 · Dynamic filters'],['s2','2 · Joins'],['s3','3 · Group by / having'],['s4','4 · Subqueries'],['s5','5 · Many-to-many'],['s6','Quiz']];
+document.getElementById('navlinks').innerHTML = SECTIONS.map(s=>`<a href="#${s[0]}" data-s="${s[0]}">${s[1]}</a>`).join('');
+document.getElementById('topbar').innerHTML = SECTIONS.map(s=>`<a href="#${s[0]}">${s[1]}</a>`).join('');
+const links = [...document.querySelectorAll('#navlinks a')];
+function onScroll(){
+  let cur = SECTIONS[0][0];
+  SECTIONS.forEach(s=>{ const el=document.getElementById(s[0]); if(el.getBoundingClientRect().top<160) cur=s[0]; });
+  links.forEach(a=>a.classList.toggle('active',a.dataset.s===cur));
+  const h = document.documentElement; document.getElementById('prog').style.width = (h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+}
+addEventListener('scroll',onScroll,{passive:true}); onScroll();
+const root = document.documentElement;
+try{ const t=localStorage.getItem('theme'); if(t) root.dataset.theme=t; else if(matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme='dark'; }catch(e){}
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const n = root.dataset.theme==='dark'?'light':'dark'; root.dataset.theme=n;
+  try{ localStorage.setItem('theme',n); }catch(e){}
+});
+</script>
+</body>
+</html>

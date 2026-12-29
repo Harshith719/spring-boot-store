@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Razorpay one-click test</title>
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --line:#26304a; --text:#e8ecf5; --muted:#8e9ab8; --ok:#3ecf8e; --bad:#ff6b6b; --run:#5aa2ff; --accent:#5b8cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,Segoe UI,sans-serif; }
+  .wrap { max-width:880px; margin:0 auto; padding:24px 16px 60px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input, textarea { width:100%; background:#0f1523; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
+  textarea { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; min-height:74px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; } .row > div { flex:1 1 220px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:11px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  button.big { font-size:16px; padding:14px 26px; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); font-weight:500; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  ol.steps { list-style:none; margin:0; padding:0; }
+  ol.steps li { border-top:1px solid var(--line); padding:10px 0; }
+  ol.steps li:first-child { border-top:0; }
+  .head { display:flex; align-items:center; gap:10px; }
+  .dot { width:20px; height:20px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:12px; background:#2a3550; color:#9fb0d6; }
+  .run .dot { background:var(--run); color:#fff; animation:pulse 1s infinite; }
+  .ok .dot { background:var(--ok); color:#06271a; }
+  .bad .dot { background:var(--bad); color:#3a0a0a; }
+  @keyframes pulse { 50% { opacity:.45; } }
+  .title { font-weight:600; } .note { color:var(--muted); font-size:12.5px; margin-left:auto; max-width:50%; text-align:right; word-break:break-word; }
+  .bad .note { color:var(--bad); }
+  details { margin:6px 0 0 30px; } summary { cursor:pointer; color:var(--muted); font-size:12px; }
+  pre { margin:6px 0 0; background:#0f1523; border:1px solid var(--line); border-radius:8px; padding:8px 10px; overflow:auto; max-height:240px; font-size:12px; }
+  .result { font-size:15px; } .result b.ok { color:var(--ok); } .result b.bad { color:var(--bad); }
+  .hint { color:var(--muted); font-size:12.5px; }
+  code { background:#0f1523; border:1px solid var(--line); padding:1px 5px; border-radius:5px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Razorpay one-click test</h1>
+  <div class="sub">Signs in, builds a cart, checks out (your server also creates the Razorpay order), opens the Razorpay popup and verifies it. Test keys only.</div>
+
+  <div class="card">
+    <h2>Preset (edit if you like)</h2>
+    <div class="row">
+      <div><label for="email">Test user email</label><input id="email" value="razorpay.tester@example.com"></div>
+      <div><label for="password">Password (6 to 20 chars)</label><input id="password" value="Test@12345"></div>
+      <div><label for="name">Name (used only if the user must be created)</label><input id="name" value="Razorpay Tester"></div>
+    </div>
+    <label for="items">Items to buy. Use <code>productId</code> from your products table. If an id does not exist, the page uses the Nth product it finds instead.</label>
+    <textarea id="items" spellcheck="false">[
+  { "productId": 1, "quantity": 1 },
+  { "productId": 2, "quantity": 2 }
+]</textarea>
+    <div class="row">
+      <div><label for="base">API base URL (empty = same origin as this page)</label><input id="base" placeholder="http://localhost:8080"></div>
+      <div><label for="src">Checkout script URL</label><input id="src" value="https://checkout.razorpay.com/v1/checkout.js"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="actions">
+      <button id="go" class="big">Run full flow</button>
+      <button id="clear" class="ghost">Clear log</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pay an existing order (type the details yourself)</h2>
+    <div class="hint">Skips cart and checkout. Opens the popup for a Razorpay order you already created, then verifies and reads your order back.</div>
+    <div class="row">
+      <div><label for="mOrderId">Your order id (required, sent as order_id to verify)</label><input id="mOrderId" placeholder="e.g. 12"></div>
+      <div><label for="mRzpOrder">Razorpay order id</label><input id="mRzpOrder" placeholder="order_xxxxxxxxxxxxxx"></div>
+      <div><label for="mKey">Key id (public one)</label><input id="mKey" placeholder="rzp_test_xxxxxxxx"></div>
+    </div>
+    <div class="row">
+      <div><label for="mAmount">Amount in rupees (must match the Razorpay order)</label><input id="mAmount" placeholder="210.48"></div>
+      <div><label for="mCur">Currency</label><input id="mCur" value="INR"></div>
+    </div>
+    <div class="actions" style="margin-top:12px"><button id="manual" class="ghost">Open popup and verify</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Test the verify endpoint only</h2>
+    <div class="hint">No popup. Use this when the payment is already done at Razorpay and you only want your database order moved to PAID. Paste the values from that payment (the Razorpay dashboard payment page, or the earlier log). The signature must have been issued for your order's stored Razorpay order id. A made-up value should be rejected with 400.</div>
+    <div class="row">
+      <div><label for="vOrderId">Your order id (sent as order_id)</label><input id="vOrderId" placeholder="e.g. 12"></div>
+      <div><label for="vPayId">razorpay_payment_id</label><input id="vPayId" placeholder="pay_xxxxxxxxxxxxxx"></div>
+      <div><label for="vSig">razorpay_signature</label><input id="vSig" placeholder="64 hex characters"></div>
+    </div>
+    <div class="actions" style="margin-top:12px"><button id="verifyOnly" class="ghost">Call verify and read order back</button></div>
+  </div>
+
+  <div class="card"><h2>Steps</h2><ol class="steps" id="steps"></ol></div>
+  <div class="card result" id="result" hidden></div>
+
+  <div class="card">
+    <h2>What your backend must provide</h2>
+    <div class="hint">
+      <code>POST /api/checkout</code> returns JSON with <code>orderId</code>, <code>razorpayOrderId</code>, <code>keyId</code>, <code>currency</code> (required, the server is the source of truth) and either <code>amount</code> (paise) or <code>totalPrice</code> (rupees).<br>
+      <code>POST /api/payments/verify</code> receives <code>order_id</code> (your database id), <code>razorpay_payment_id</code>, <code>razorpay_signature</code>; reply 2xx if the signature is valid, 4xx if not.<br>
+      Add <code>.requestMatchers("/pay-test.html").permitAll()</code> to your security config so this page can load without a token.
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var token = null;
+  var running = false;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function base() { return $("base").value.trim().replace(/\/+$/, ""); }
+
+  function step(title) {
+    var li = el("li", "run");
+    var head = el("div", "head");
+    var dot = el("span", "dot", "…");
+    head.appendChild(dot); head.appendChild(el("span", "title", title));
+    var note = el("span", "note"); head.appendChild(note);
+    li.appendChild(head);
+    $("steps").appendChild(li);
+    var s = {
+      detail: function (label, data) {
+        var d = el("details"); d.appendChild(el("summary", null, label));
+        d.appendChild(el("pre", null, typeof data === "string" ? data : JSON.stringify(data, null, 2)));
+        li.appendChild(d);
+      },
+      ok: function (msg) { li.className = "ok"; dot.textContent = "✓"; note.textContent = msg || ""; },
+      fail: function (msg) { li.className = "bad"; dot.textContent = "!"; note.textContent = msg || ""; }
+    };
+    return s;
+  }
+
+  function api(method, path, body, st) {
+    var headers = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return fetch(base() + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var data = null; try { data = t ? JSON.parse(t) : null; } catch (e) { data = t; }
+          if (st) st.detail(method + " " + path + "  ->  " + r.status, data === null ? "(empty body)" : data);
+          return { status: r.status, ok: r.ok, data: data };
+        });
+      });
+  }
+  function must(res, what) {
+    if (!res.ok) {
+      var m = res.data && (res.data.message || res.data.error || res.data.email) ? (res.data.message || res.data.error || res.data.email) : "";
+      throw new Error(what + " failed (HTTP " + res.status + ")" + (m ? ": " + (typeof m === "string" ? m : JSON.stringify(m)) : ""));
+    }
+    return res.data;
+  }
+  function pick(obj, names) { for (var i = 0; i < names.length; i++) if (obj && obj[names[i]] !== undefined && obj[names[i]] !== null) return obj[names[i]]; return undefined; }
+
+  function signIn() {
+    var st = step("Sign in as the test user");
+    var cred = { email: $("email").value.trim(), password: $("password").value };
+    return api("POST", "/api/auth/login", cred, st).then(function (res) {
+      if (res.ok) return res;
+      if (res.status !== 401) throw new Error("Login failed (HTTP " + res.status + ")");
+      st.detail("note", "Login refused, trying to create the user first");
+      return api("POST", "/api/users", { name: $("name").value, email: cred.email, password: cred.password }, st)
+        .then(function (reg) {
+          if (!reg.ok) throw new Error("User exists with a different password, or registration failed (HTTP " + reg.status + ")");
+          return api("POST", "/api/auth/login", cred, st);
+        });
+    }).then(function (res) {
+      var data = must(res, "Login");
+      token = pick(data, ["token", "accessToken"]);
+      if (!token) throw new Error("No token in the login response");
+      st.ok("token received (kept in memory only)");
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function resolveItems() {
+    var st = step("Load products and resolve the preset items");
+    var wanted;
+    try { wanted = JSON.parse($("items").value); } catch (e) { st.fail("Items JSON is invalid"); throw new Error("Items JSON is invalid"); }
+    return api("GET", "/api/products", undefined, st).then(function (res) {
+      var products = must(res, "Load products");
+      if (!products.length) throw new Error("There are no products in the database. Create some first.");
+      var byId = {}; products.forEach(function (p) { byId[p.id] = p; });
+      var used = {}, out = [];
+      wanted.forEach(function (w, i) {
+        var p = byId[w.productId];
+        if (!p || used[p.id]) { p = products.filter(function (x) { return !used[x.id]; })[0] || products[0]; }
+        used[p.id] = true;
+        out.push({ productId: p.id, quantity: w.quantity || 1, name: p.name, price: p.price });
+      });
+      st.detail("items that will be bought", out);
+      st.ok(out.length + " item(s) resolved");
+      return out;
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function makeCart(items) {
+    var st = step("Create cart and add items");
+    return api("POST", "/api/carts", undefined, st).then(function (res) {
+      var cart = must(res, "Create cart");
+      var cartId = cart.id;
+      var chain = Promise.resolve();
+      items.forEach(function (it) {
+        chain = chain.then(function () {
+          return api("POST", "/api/carts/" + cartId + "/items", { productId: it.productId, quantity: it.quantity }, st)
+            .then(function (r) { must(r, "Add product " + it.productId); });
+        });
+      });
+      return chain.then(function () { st.ok("cart " + cartId.slice(0, 8) + "…"); return cartId; });
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function checkout(cartId) {
+    var st = step("Checkout (creates the order and the Razorpay order)");
+    return api("POST", "/api/checkout", { cartId: cartId }, st).then(function (res) {
+      var d = must(res, "Checkout");
+      var id = pick(d, ["orderId", "id"]);
+      if (id === undefined) throw new Error("No order id in the checkout response");
+      var amount = pick(d, ["amount"]);
+      if (amount === undefined) {
+        var rupees = pick(d, ["totalPrice", "total"]);
+        if (rupees !== undefined) amount = Math.round(Number(rupees) * 100);
+      }
+      var p = {
+        rzpOrderId: pick(d, ["razorpayOrderId", "razorpay_order_id"]),
+        keyId: pick(d, ["keyId", "key_id", "key"]),
+        amount: amount,
+        currency: pick(d, ["currency"])
+      };
+      var missing = [];
+      if (!p.rzpOrderId) missing.push("razorpayOrderId");
+      if (!p.keyId) missing.push("keyId");
+      if (!p.currency) missing.push("currency");
+      if (p.amount === undefined || isNaN(p.amount)) missing.push("amount or totalPrice");
+      if (missing.length) throw new Error("Checkout response is missing: " + missing.join(", "));
+      if (/secret/i.test(JSON.stringify(d))) st.detail("WARNING", "The response mentions 'secret'. Never send the key secret to the browser.");
+      st.ok("order #" + id + ", " + p.rzpOrderId + ", " + p.currency + " " + (p.amount / 100).toFixed(2));
+      return { orderId: id, payment: p };
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      if (window.Razorpay && window.Razorpay.__src === src) return resolve();
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = function () { if (window.Razorpay) window.Razorpay.__src = src; resolve(); };
+      s.onerror = function () { reject(new Error("Could not load " + src + " (offline or blocked?)")); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function openCheckout(p) {
+    var st = step("Open the Razorpay popup and pay");
+    return loadScript($("src").value.trim()).then(function () {
+      return new Promise(function (resolve, reject) {
+        var rzp = new window.Razorpay({
+          key: p.keyId, amount: p.amount, currency: p.currency, order_id: p.rzpOrderId,
+          name: "Store (test)", description: "Test payment",
+          prefill: { email: $("email").value.trim() },
+          handler: function (resp) { resolve(resp); },
+          modal: { ondismiss: function () { reject(new Error("Popup closed before paying")); } }
+        });
+        if (rzp.on) rzp.on("payment.failed", function (r) {
+          st.detail("payment.failed (you can retry in the popup)", (r && r.error) || r);
+        });
+        st.detail("waiting", "In test mode use UPI success@razorpay, or press Success on the mock bank page.");
+        rzp.open();
+      });
+    }).then(function (resp) {
+      st.detail("handler received", resp);
+      st.ok("payment " + resp.razorpay_payment_id);
+      return resp;
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function verify(resp, orderId) {
+    var st = step("Verify the signature on your server");
+    return api("POST", "/api/payments/verify", {
+      order_id: Number(orderId),
+      razorpay_payment_id: resp.razorpay_payment_id,
+      razorpay_signature: resp.razorpay_signature
+    }, st).then(function (res) {
+      if (res.status === 404 || res.status === 405) throw new Error("POST /api/payments/verify is not implemented yet");
+      must(res, "Verify");
+      st.ok("server accepted the signature");
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function checkOrder(orderId) {
+    var st = step("Read the order back");
+    return api("GET", "/api/orders/" + orderId, undefined, st).then(function (res) {
+      var o = must(res, "Read order");
+      st.ok("status = " + o.status);
+      return o;
+    }).catch(function (e) { st.fail(e.message); throw e; });
+  }
+
+  function showResult(ok, text) {
+    var r = $("result"); r.hidden = false; r.textContent = "";
+    r.appendChild(el("b", ok ? "ok" : "bad", ok ? "Success. " : "Stopped. "));
+    r.appendChild(document.createTextNode(text));
+  }
+
+  function run(fn) {
+    if (running) return;
+    running = true; $("go").disabled = true; $("manual").disabled = true; $("verifyOnly").disabled = true;
+    $("result").hidden = true;
+    fn().catch(function (e) { showResult(false, e.message); })
+        .then(function () { running = false; $("go").disabled = false; $("manual").disabled = false; $("verifyOnly").disabled = false; });
+  }
+
+  function pay(orderId, payment) {
+    return openCheckout(payment).then(function (resp) { return verify(resp, orderId); }).then(function () {
+      return checkOrder(orderId).then(function (o) {
+        var paid = o.status === "PAID";
+        showResult(paid, "Order #" + orderId + " is " + o.status + (paid ? "." : ". Expected PAID, check that your verify endpoint updates the order."));
+      });
+    });
+  }
+
+  $("go").onclick = function () {
+    run(function () {
+      $("steps").textContent = "";
+      return signIn().then(resolveItems).then(makeCart).then(checkout)
+        .then(function (r) { return pay(r.orderId, r.payment); });
+    });
+  };
+  $("manual").onclick = function () {
+    var rzp = $("mRzpOrder").value.trim(), key = $("mKey").value.trim(), rupees = parseFloat($("mAmount").value);
+    var orderId = $("mOrderId").value.trim();
+    if (!orderId || !/^\d+$/.test(orderId) || !rzp || !key || !(rupees > 0) || !$("mCur").value.trim()) { showResult(false, "Fill in your order id (a number), the Razorpay order id, key id, a positive amount and the currency."); return; }
+    var payment = { rzpOrderId: rzp, keyId: key, amount: Math.round(rupees * 100), currency: $("mCur").value.trim() };
+    run(function () { $("steps").textContent = ""; return signIn().then(function () { return pay(orderId, payment); }); });
+  };
+  $("verifyOnly").onclick = function () {
+    var orderId = $("vOrderId").value.trim(), payId = $("vPayId").value.trim(), sig = $("vSig").value.trim();
+    if (!/^\d+$/.test(orderId) || !payId || !sig) { showResult(false, "Fill in your order id (a number), the payment id and the signature."); return; }
+    run(function () {
+      $("steps").textContent = "";
+      return signIn().then(function () {
+        return verify({ razorpay_payment_id: payId, razorpay_signature: sig }, orderId);
+      }).then(function () {
+        return checkOrder(orderId).then(function (o) {
+          var paid = o.status === "PAID";
+          showResult(paid, "Order #" + orderId + " is " + o.status + (paid ? "." : ". Expected PAID."));
+        });
+      });
+    });
+  };
+  $("clear").onclick =function () { $("steps").textContent = ""; $("result").hidden = true; };
+})();
+</script>
+</body>
+</html>

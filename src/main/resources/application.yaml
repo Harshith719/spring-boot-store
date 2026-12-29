@@ -1,18 +1,13 @@
 spring:
   application:
     name: store
-
-  datasource:
-    url: jdbc:mysql://localhost:3306/store?createDatabaseIfNotExist=true
-    username: root
-    password: root
-
-  flyway:
-    enabled: false
-  jpa:
-    show-sql: true
-
-
-server:
-  port: 8081
-
+  jwt:
+    secret: ${JWT_SECRET}
+    accessTokenExpiration: 3000
+    refreshTokenExpiration: 604800
+  profiles:
+    active: dev
+razorpay:
+  keyId: ${RAZORPAY_KEY_ID}
+  keySecret: ${RAZORPAY_KEY_SECRET}
+  webhookSecret: ${WEBHOOK_SECRET}

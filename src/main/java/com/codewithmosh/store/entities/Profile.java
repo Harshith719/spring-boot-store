@@ -12,7 +12,7 @@ import java.time.LocalDate;
 @Setter
 @ToString
 @Entity
-@Table(name = "profile")
+@Table(name = "profiles")
 public class Profile {
 
     @Id
@@ -29,10 +29,10 @@ public class Profile {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
-    @Column(name = "loyaltyPoints")
+    @Column(name = "loyalty_points")
     private Integer loyaltyPoints;
 
-    @OneToOne(fetch =  FetchType.LAZY)
+    @OneToOne
     @JoinColumn(name = "id")
     @MapsId
     @ToString.Exclude

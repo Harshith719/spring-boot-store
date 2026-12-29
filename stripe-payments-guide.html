@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments with Stripe and Spring Boot</title>
+<style>
+:root{--bg:#f6f5f0;--card:#fff;--text:#1f1e1d;--t2:#5f5e5a;--mut:#8a8982;--bd:rgba(0,0,0,.1);--neu:#efede6;--ac:#4f46e5;--acb:#eceafd;--ok:#0f7b55;--okb:#dcf5ea;--bad:#b42318;--badb:#fde8e6;--warn:#9a5b00;--warnb:#fdf0d5;--code:#16181d;--codet:#e6e8ee}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#222221;--text:#f1efe8;--t2:#b4b2a9;--mut:#8a8982;--bd:rgba(255,255,255,.12);--neu:#2c2c2a;--ac:#9a94ff;--acb:#2b2960;--ok:#4cd6a0;--okb:#0f3d2d;--bad:#ff8b80;--badb:#47201c;--warn:#f1b955;--warnb:#47340f;--code:#0d0e11}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:.5px solid var(--bd)}
+.top .row{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top b{font-size:15px;white-space:nowrap}
+.pbar{flex:1;height:6px;background:var(--neu);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+#pt{font-size:12px;color:var(--t2);white-space:nowrap}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:thin}
+nav a{flex:none;font-size:12px;color:var(--t2);text-decoration:none;border:.5px solid var(--bd);border-radius:999px;padding:3px 11px;background:var(--card)}
+nav a:hover{border-color:var(--ac);color:var(--ac)}
+nav a.done{background:var(--okb);color:var(--ok);border-color:transparent}
+.hero{margin:22px 0 8px;padding:26px 24px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#4f46e5,#0e9f8a)}
+.hero h1{margin:0 0 8px;font-size:27px;font-weight:650;letter-spacing:-.01em}
+.hero p{margin:0;max-width:640px;opacity:.92}
+.sec{background:var(--card);border:.5px solid var(--bd);border-radius:16px;padding:22px 22px 18px;margin:16px 0;scroll-margin-top:96px}
+.sec h2{margin:0 0 4px;font-size:20px;font-weight:650}
+.sec h2 span{display:inline-block;min-width:26px;height:26px;line-height:26px;text-align:center;border-radius:8px;background:var(--acb);color:var(--ac);font-size:13px;margin-right:8px}
+.lead{color:var(--t2);margin:0 0 14px}
+h3{font-size:15px;margin:18px 0 6px}
+p{margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+.box{background:var(--neu);border-radius:12px;padding:12px 14px}
+.box b{display:block;margin-bottom:2px}
+.box.g{background:var(--okb)}.box.r{background:var(--badb)}.box.a{background:var(--acb)}.box.w{background:var(--warnb)}
+.note{border-left:3px solid var(--ac);background:var(--acb);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:14px}
+.note.w{border-color:var(--warn);background:var(--warnb)}
+.note.r{border-color:var(--bad);background:var(--badb)}
+button,select,input,textarea{font:inherit;color:var(--text)}
+button{background:var(--card);border:.5px solid var(--bd);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px;font-weight:500}
+button:hover{border-color:var(--ac)}
+button.p{background:var(--ac);color:#fff;border-color:transparent}
+button.on{background:var(--ac);color:#fff;border-color:transparent}
+input[type=text],input[type=number],select,textarea{background:var(--card);border:.5px solid var(--bd);border-radius:8px;padding:7px 10px;width:100%}
+textarea{font:12.5px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
+label{font-size:13px;color:var(--t2);display:block;margin:8px 0 3px}
+.actors{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.actor{flex:1;min-width:112px;text-align:center;padding:10px 6px;border-radius:12px;background:var(--neu);border:1.5px solid transparent;font-size:13px;font-weight:500;transition:all .2s}
+.actor small{display:block;font-weight:400;color:var(--t2);font-size:11px}
+.actor.f{border-color:var(--ac);background:var(--acb)}
+.actor.t{border-color:var(--ok);background:var(--okb)}
+.sp{background:var(--neu);border-radius:12px;padding:12px 16px;min-height:96px}
+.sp b{display:block;font-size:15px}
+.sp .arr{font-size:12px;color:var(--ac);font-weight:600}
+.sp p{margin:4px 0 0;font-size:14px}
+.ctl{display:flex;align-items:center;gap:10px;margin-top:10px}
+.dots{display:flex;gap:5px;flex:1;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--bd);cursor:pointer}
+.dots i.on{background:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+pre{background:var(--code);color:var(--codet);border-radius:12px;padding:14px 16px;overflow:auto;font:12.5px/1.55 ui-monospace,Consolas,monospace;margin:0;max-height:430px}
+.cwrap{position:relative;margin:8px 0}
+.cp{position:absolute;top:8px;right:8px;font-size:11px;padding:3px 10px;background:#2a2d36;color:#cfd3dc;border-color:transparent}
+.file{font-size:12px;color:var(--t2);margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}
+td,th{text-align:left;padding:7px 10px;border-bottom:.5px solid var(--bd);vertical-align:top}
+th{font-weight:600;color:var(--t2);font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:680px){.two{grid-template-columns:1fr}.sec{padding:18px 14px}}
+.res{font-size:22px;font-weight:650;margin:2px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:.5px solid var(--bd);font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--acb);color:var(--ac)}
+.badge.ok{background:var(--okb);color:var(--ok)}.badge.bad{background:var(--badb);color:var(--bad)}.badge.w{background:var(--warnb);color:var(--warn)}
+.log{font:12.5px/1.5 ui-monospace,Consolas,monospace;background:var(--neu);border-radius:10px;padding:10px 12px;min-height:110px;max-height:220px;overflow:auto}
+.log div.ok{color:var(--ok)}.log div.bad{color:var(--bad)}.log div.w{color:var(--warn)}
+details{border:.5px solid var(--bd);border-radius:10px;margin:8px 0;padding:8px 14px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+details p{margin:6px 0 4px;color:var(--t2);font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:.5px solid var(--bd);font-size:14px;cursor:pointer}
+.chk input{margin-top:4px;accent-color:var(--ac)}
+.q{padding:12px 0;border-bottom:.5px solid var(--bd)}
+.q p{font-weight:600;margin:0 0 6px}
+.opt{display:block;width:100%;text-align:left;border-radius:10px;margin:4px 0;font-weight:400}
+.opt.good{background:var(--okb);border-color:var(--ok)}
+.opt.nope{background:var(--badb);border-color:var(--bad)}
+.ex{font-size:13px;color:var(--t2);margin-top:4px}
+.done-row{margin-top:16px;display:flex;justify-content:flex-end}
+.done-row button.on::before{content:"\2713  "}
+footer{margin:32px 0 60px;font-size:13px;color:var(--t2)}
+code{font:12.5px ui-monospace,Consolas,monospace;background:var(--neu);padding:1px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div class="row"><b>Payments with Stripe</b><div class="pbar"><i id="prog"></i></div><span id="pt"></span></div>
+<nav id="nav"></nav>
+</div></header>
+
+<main class="wrap">
+<div class="hero">
+<h1>How online payments work, and how to add Stripe to your Spring Boot store</h1>
+<p>Business concepts, the card payment lifecycle, Stripe's building blocks, and a step-by-step integration for your own project, with demos you can click. Mark each section as understood to track your progress.</p>
+</div>
+
+<section class="sec" id="s1">
+<h2><span>1</span>Why payment gateways exist</h2>
+<p class="lead">Taking money online sounds like "just charge the card", but handling card data yourself is regulated, risky and slow to build.</p>
+<div class="grid">
+<div class="box r"><b>Without a gateway</b>You would store card numbers, pass strict security audits (PCI DSS), integrate with banks and card networks one by one, build fraud checks, and handle disputes yourself.</div>
+<div class="box g"><b>With a gateway such as Stripe</b>Card details go straight to Stripe. You call a REST API, get a payment result, and Stripe deals with banks, networks, security checks and payouts.</div>
+</div>
+<h3>What Stripe does for you</h3>
+<table>
+<tr><th>Job</th><th>Who does it</th></tr>
+<tr><td>Show a secure card form</td><td>Stripe (a hosted page or embedded fields)</td></tr>
+<tr><td>Talk to Visa, Mastercard and banks</td><td>Stripe</td></tr>
+<tr><td>Ask the customer's bank for approval, extra authentication (3D Secure)</td><td>Stripe and the bank</td></tr>
+<tr><td>Tell your server the outcome</td><td>Stripe, with a signed webhook</td></tr>
+<tr><td>Decide what was bought, the price, and when to ship</td><td><b>You</b> (your Spring Boot app)</td></tr>
+<tr><td>Pay out the money to your bank account</td><td>Stripe, after fees, on a schedule</td></tr>
+</table>
+<div class="note w">Stripe's availability and supported payment methods differ by country. Check what your country supports. Razorpay, Cashfree, PayU, Adyen and PayPal follow the same ideas, so what you learn here transfers.</div>
+<h3>Your store today and after payments</h3>
+<div class="grid">
+<div class="box"><b>Today</b>Checkout creates an Order with status <code>PENDING</code>, clears the cart, and stops. Nothing ever moves the order to <code>PAID</code>.</div>
+<div class="box a"><b>After</b>Checkout creates the order and a Stripe payment session. The customer pays on Stripe. A webhook moves the order to <code>PAID</code>.</div>
+</div>
+</section>
+
+<section class="sec" id="s2">
+<h2><span>2</span>Who is involved and how money moves</h2>
+<p class="lead">Step through one card payment. The blue box is the sender of each step, the green box is the receiver.</p>
+<div id="st1"></div>
+<h3>The roles in plain words</h3>
+<table>
+<tr><td><b>Customer / cardholder</b></td><td>The person paying.</td></tr>
+<tr><td><b>Merchant</b></td><td>You, the business selling something.</td></tr>
+<tr><td><b>Payment gateway / PSP</b></td><td>Stripe. Connects you to the payment system and collects the card details safely.</td></tr>
+<tr><td><b>Acquirer</b></td><td>The bank that accepts card payments on the merchant's side. Stripe works with acquiring banks for you.</td></tr>
+<tr><td><b>Card network</b></td><td>Visa, Mastercard, RuPay, Amex. The rails that carry requests and rules.</td></tr>
+<tr><td><b>Issuer</b></td><td>The customer's bank that issued the card. It approves or declines.</td></tr>
+</table>
+<div class="note">Stripe is not the "merchant of record" by default. You are the seller, so taxes, refunds policy and customer support stay your responsibility.</div>
+</section>
+
+<section class="sec" id="s3">
+<h2><span>3</span>The payment lifecycle and its states</h2>
+<p class="lead">A card payment has distinct phases. The money does not move the instant the customer clicks Pay.</p>
+<div class="grid">
+<div class="box a"><b>1. Authorization</b>The issuer checks the card and reserves the amount. Fast, seconds.</div>
+<div class="box a"><b>2. Capture</b>You (or Stripe automatically) confirm you want the reserved money. Auto-capture is the default.</div>
+<div class="box a"><b>3. Settlement and payout</b>Funds reach Stripe's balance, then are paid out to your bank, usually days later, minus fees.</div>
+</div>
+<h3>Stripe's PaymentIntent states</h3>
+<p>A PaymentIntent is Stripe's object tracking one payment attempt from start to finish. Checkout Sessions create one for you. Click a state:</p>
+<div class="chips" id="pi-chips"></div>
+<div class="sp" id="pi-info"></div>
+<h3>Checkout Session statuses</h3>
+<table>
+<tr><td><code>open</code></td><td>Created, the customer has not finished. A session expires after a while if unused (24 hours by default).</td></tr>
+<tr><td><code>complete</code></td><td>The customer finished the checkout. Check <code>payment_status</code> too: it can be <code>paid</code> or <code>unpaid</code> for delayed methods.</td></tr>
+<tr><td><code>expired</code></td><td>Nobody paid in time. Your order should become <code>CANCELED</code>.</td></tr>
+</table>
+<h3>Other money events</h3>
+<div class="grid">
+<div class="box"><b>Refund</b>You return money to the customer, fully or partially. You start it.</div>
+<div class="box"><b>Chargeback / dispute</b>The customer asks their bank to reverse the payment. The bank starts it. You submit evidence, and you can lose the money plus a fee.</div>
+<div class="box"><b>Payout</b>Stripe sends your balance to your bank account on a schedule.</div>
+</div>
+</section>
+
+<section class="sec" id="s4">
+<h2><span>4</span>The money maths</h2>
+<p class="lead">Two things trip up almost every first integration: fees and how amounts are written.</p>
+<div class="two">
+<div>
+<h3>Fee and payout calculator</h3>
+<label>Sale amount</label><input type="number" id="fa" value="100" min="0" step="0.01">
+<label>Percentage fee (example value, check Stripe's pricing for your country)</label><input type="number" id="fp" value="2.9" min="0" step="0.1">
+<label>Fixed fee per payment (example value)</label><input type="number" id="ff" value="0.30" min="0" step="0.01">
+<label>Refund amount</label><input type="number" id="fr" value="0" min="0" step="0.01">
+<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fk"> Assume the fee is returned on refunds</label>
+</div>
+<div>
+<h3>Result</h3>
+<div class="kv"><span>Fee</span><b id="o1"></b></div>
+<div class="kv"><span>You receive</span><b id="o2"></b></div>
+<div class="kv"><span>After the refund</span><b id="o3"></b></div>
+<div class="kv"><span>Fee as % of sale</span><b id="o4"></b></div>
+<p class="file">Whether fees come back on refunds changes over time and by country. Always check the current pricing page. Small payments suffer most from the fixed fee.</p>
+</div>
+</div>
+<h3>Amounts are whole numbers in the smallest unit</h3>
+<p>Stripe never takes <code>19.99</code>. It takes <code>1999</code> (cents). Floating-point numbers cause rounding bugs, so use whole numbers. Some currencies have no minor unit (Japanese yen), so <code>1000</code> means 1000 yen.</p>
+<div class="two">
+<div>
+<label>Currency</label>
+<select id="cc"><option value="2">USD (2 decimals)</option><option value="2">EUR (2 decimals)</option><option value="2">INR (2 decimals)</option><option value="0">JPY (0 decimals)</option></select>
+<label>Price in your database</label><input type="text" id="cv" value="19.99">
+</div>
+<div>
+<h3>Send to Stripe</h3>
+<div class="res" id="cr"></div>
+<div class="cwrap"><pre id="cj"></pre></div>
+</div>
+</div>
+<div class="note w">Your <code>Product.price</code> and <code>OrderItem.unitPrice</code> are <code>BigDecimal</code>, which is correct for money. Convert at the edge with <code>movePointRight</code> and <code>longValueExact()</code>, which throws if you would lose precision.</div>
+</section>
+
+<section class="sec" id="s5">
+<h2><span>5</span>Stripe building blocks and vocabulary</h2>
+<p class="lead">Search or filter the terms you will meet in the docs and in code.</p>
+<input type="text" id="gq" placeholder="Search, for example webhook">
+<div class="chips" id="gf"><button class="on" data-f="all">All</button><button data-f="Business">Business</button><button data-f="Technical">Technical</button></div>
+<div id="gl"></div>
+</section>
+
+<section class="sec" id="s6">
+<h2><span>6</span>Choosing an integration style</h2>
+<p class="lead">Stripe offers several ways to accept payments. Answer two questions.</p>
+<label>Will you write backend code?</label>
+<div class="chips" id="rq1"><button data-v="no">No, I want a link only</button><button data-v="yes">Yes, I have a backend</button></div>
+<label>Do you need the card form inside your own page, with your own design?</label>
+<div class="chips" id="rq2"><button data-v="no">No, a hosted page is fine</button><button data-v="yes">Yes, fully custom</button></div>
+<div class="sp" id="rres" style="margin-top:12px"></div>
+<table>
+<tr><th>Option</th><th>Effort</th><th>Control</th><th>Card data touches your server?</th></tr>
+<tr><td>Payment Links</td><td>Lowest, no code</td><td>Low</td><td>No</td></tr>
+<tr><td>Checkout Session (hosted page)</td><td>Low</td><td>Medium</td><td>No</td></tr>
+<tr><td>Payment Element (embedded form)</td><td>Medium</td><td>High</td><td>No, fields are Stripe's iframes</td></tr>
+<tr><td>Raw card API</td><td>Highest</td><td>Full</td><td>Yes, heavy compliance. Avoid.</td></tr>
+</table>
+</section>
+
+<section class="sec" id="s7">
+<h2><span>7</span>Integrating Stripe into your Spring Boot store</h2>
+<p class="lead">First the flow, then the code for each piece. This uses Checkout Sessions, the best first choice for your project.</p>
+<div id="st2"></div>
+<h3>Where each piece lives in your packages</h3>
+<table>
+<tr><th>Package</th><th>New or changed</th></tr>
+<tr><td><code>config</code></td><td>New <code>StripeConfig</code> (keys from environment variables, like <code>JwtConfig</code>). Change <code>SecurityConfig</code> to allow the webhook path.</td></tr>
+<tr><td><code>services</code></td><td>New <code>PaymentGateway</code> interface, <code>StripePaymentGateway</code>, and <code>PaymentService</code>. Change <code>CheckoutService</code>.</td></tr>
+<tr><td><code>controllers</code></td><td>Webhook endpoint (in <code>CheckoutController</code>). Add a payment exception handler.</td></tr>
+<tr><td><code>dtos</code></td><td><code>CheckoutResponse</code> gets a <code>checkoutUrl</code>.</td></tr>
+<tr><td><code>entities</code> and <code>repositories</code></td><td><code>Order.paymentSessionId</code>, plus a <code>ProcessedEvent</code> entity and repository.</td></tr>
+<tr><td><code>db/migration</code></td><td>New <code>V5</code> script. Never edit <code>V1</code> to <code>V4</code>.</td></tr>
+<tr><td><code>exceptions</code></td><td>New <code>PaymentException</code>.</td></tr>
+</table>
+<h3>The code, piece by piece</h3>
+<div class="chips" id="ct"></div>
+<div class="file" id="cf"></div>
+<div class="cwrap"><button class="cp" id="ccp">Copy</button><pre id="cb"></pre></div>
+<div class="note" id="cn"></div>
+<div class="note w">The Stripe Java SDK changes between versions. Treat this as a map, and check the current Stripe docs for exact method names and the latest <code>stripe-java</code> version on Maven Central.</div>
+</section>
+
+<section class="sec" id="s8">
+<h2><span>8</span>Webhooks and signatures: the lab</h2>
+<p class="lead">Stripe tells your server the outcome by sending an HTTP request. Anyone can send a request to your public URL, so Stripe signs each one. Try breaking it.</p>
+<div class="note">Real scheme: the header <code>Stripe-Signature</code> carries <code>t=timestamp</code> and <code>v1=signature</code>, where the signature is an HMAC-SHA256 of <code>timestamp.rawBody</code> using your endpoint's signing secret. The SDK also rejects old timestamps (5 minutes by default) to stop replays. This demo mirrors that logic in your browser.</div>
+<div class="two">
+<div>
+<h3>1. Stripe signs and sends</h3>
+<label>Signing secret (known to Stripe and your server)</label><input type="text" id="w-s1" value="whsec_demo_secret">
+<label>Event body</label><textarea id="w-pl" rows="6">{"id":"evt_demo_1","type":"checkout.session.completed","data":{"object":{"id":"cs_test_123","amount_total":1999,"payment_status":"paid","metadata":{"order_id":"42"}}}}</textarea>
+<p><button class="p" id="w-sign">Sign and send</button></p>
+<div class="file">Stripe-Signature header</div>
+<pre id="w-hd" style="max-height:90px">(not sent yet)</pre>
+</div>
+<div>
+<h3>2. Your server receives it</h3>
+<label>Body as received (edit it to simulate an attacker)</label><textarea id="w-rb" rows="6"></textarea>
+<label>Secret configured on your server</label><input type="text" id="w-s2" value="whsec_demo_secret">
+<label>Minutes since Stripe sent it: <b id="w-dv">0</b></label><input type="range" id="w-dl" min="0" max="10" value="0" style="width:100%">
+<p><button id="w-tm">Tamper with the amount</button> <button class="p" id="w-vf">Verify</button></p>
+<div id="w-rs" class="sp" style="min-height:60px">Send an event first.</div>
+</div>
+</div>
+<h3>What to take from this</h3>
+<div class="grid">
+<div class="box"><b>Use the raw body</b>The signature covers the exact bytes. If you parse the JSON into an object and re-serialize it, the bytes change and verification fails. In Spring, take <code>@RequestBody String payload</code>.</div>
+<div class="box"><b>The secret proves the sender</b>Only Stripe and you know it. Keep it in an environment variable, never in git.</div>
+<div class="box"><b>Time limits stop replays</b>An attacker who records a real request cannot resend it later.</div>
+<div class="box"><b>Answer 2xx fast</b>Stripe retries failures for days. Do slow work after you have recorded the event.</div>
+</div>
+</section>
+
+<section class="sec" id="s9">
+<h2><span>9</span>Order state simulator: why idempotency matters</h2>
+<p class="lead">Your order starts as <code>PENDING</code>. Fire events in any order and watch. Turn the safe handler off to see classic bugs.</p>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text)"><input type="checkbox" id="sm-safe" checked> Safe handler: ignores already-seen event ids and only changes a <code>PENDING</code> order</label>
+<div class="two" style="margin-top:12px">
+<div>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<div class="box"><b>Order status</b><span id="sm-st" class="badge w">PENDING</span></div>
+<div class="box"><b>Confirmation emails sent</b><span id="sm-em" class="res">0</span></div>
+</div>
+<div class="chips" id="sm-bt"></div>
+<p><button id="sm-rs">Reset</button></p>
+</div>
+<div><div class="file">Server log</div><div class="log" id="sm-lg"></div></div>
+</div>
+<div class="note" id="sm-tip">Try: Payment completed, then Duplicate delivery. With the safe handler on, the second one is ignored. Then switch it off and repeat.</div>
+</section>
+
+<section class="sec" id="s10">
+<h2><span>10</span>Security and compliance checklist</h2>
+<p class="lead">Tick what your implementation does. Your target is all of them.</p>
+<div id="sc"></div>
+<div class="note" id="sc-r"></div>
+<h3>PCI DSS in one paragraph</h3>
+<p>PCI DSS is the security standard for anyone handling card data. Because Stripe's hosted page or Elements collect the card number, your server never sees it, which keeps your compliance burden at the lightest level (self-assessment). The moment card numbers pass through your own server, that burden rises sharply. That is the main reason to use Checkout or the Payment Element.</p>
+<h3>3D Secure (strong customer authentication)</h3>
+<p>Many banks require the customer to confirm a payment with an extra step (an OTP or banking app). Stripe's hosted flows handle it automatically. Your code never needs to implement it, but a payment can sit in a <code>requires_action</code> state until the customer finishes.</p>
+</section>
+
+<section class="sec" id="s11">
+<h2><span>11</span>Failure modes and how to handle them</h2>
+<p class="lead">Payments are the part of a system where small mistakes cost real money.</p>
+<details><summary>The customer paid but your server never got the webhook</summary><p>Your server may have been down, or the request failed. Stripe retries, but plan for gaps. Add a reconciliation job that finds old <code>PENDING</code> orders and asks Stripe for the session's real status using its <code>paymentSessionId</code>.</p></details>
+<details><summary>The same event is delivered twice</summary><p>Normal. Delivery is at least once. Store processed event ids and only change a <code>PENDING</code> order. See the simulator above.</p></details>
+<details><summary>Events arrive out of order</summary><p>An expiry event can arrive after a paid one. Never overwrite a final status like <code>PAID</code> with <code>CANCELED</code>. Guard every transition by the current status.</p></details>
+<details><summary>The customer closes the tab without paying</summary><p>The order stays <code>PENDING</code> until the session expires, then <code>checkout.session.expired</code> arrives. Handle it by marking the order <code>CANCELED</code> and releasing any held stock.</p></details>
+<details><summary>The customer reaches the success page, but the webhook is slow</summary><p>Do not mark the order paid on the success redirect. A user can open that URL by hand. Show "confirming payment" and poll your own <code>GET /api/orders/{id}</code> until the webhook updates it.</p></details>
+<details><summary>Someone tampers with prices</summary><p>Never take prices or totals from the client. Your <code>OrderItem</code> already snapshots <code>unitPrice</code> from the database. Send those to Stripe, and in the webhook compare <code>amount_total</code> with your order total.</p></details>
+<details><summary>The call to Stripe times out</summary><p>You do not know if the session was created. Retry with an idempotency key so Stripe returns the same result and not a duplicate. Fail the checkout cleanly if it still fails, and roll back the order.</p></details>
+<details><summary>A delayed payment method (bank debit, vouchers)</summary><p>The session can complete while <code>payment_status</code> is still <code>unpaid</code>. Fulfil only when it is <code>paid</code>, or when the async payment succeeded event arrives.</p></details>
+<details><summary>The customer asks for a refund, or disputes the charge</summary><p>Refunds are API calls that produce events too. Disputes arrive as events. Keep an order history with status changes so support can see what happened.</p></details>
+</section>
+
+<section class="sec" id="s12">
+<h2><span>12</span>Testing locally</h2>
+<p class="lead">Stripe has a test mode with its own keys. No real money moves.</p>
+<h3>Setup steps</h3>
+<table>
+<tr><td>1</td><td>Create a Stripe account and stay in test mode. Copy the secret test key (starts with <code>sk_test_</code>).</td></tr>
+<tr><td>2</td><td>Set environment variables <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code>. Never put them in code.</td></tr>
+<tr><td>3</td><td>Install the Stripe CLI and sign in. It forwards Stripe events to your local machine, because Stripe cannot reach <code>localhost</code>.</td></tr>
+<tr><td>4</td><td>Copy the <code>whsec_...</code> secret the CLI prints into <code>STRIPE_WEBHOOK_SECRET</code>, then start your app.</td></tr>
+</table>
+<div class="cwrap"><button class="cp" data-copy="stripe login">Copy</button><pre>stripe login</pre></div>
+<div class="cwrap"><button class="cp" data-copy="stripe listen --forward-to localhost:8080/api/checkout/webhook">Copy</button><pre>stripe listen --forward-to localhost:8080/api/checkout/webhook</pre></div>
+<div class="cwrap"><button class="cp" data-copy="stripe trigger checkout.session.completed">Copy</button><pre>stripe trigger checkout.session.completed</pre></div>
+<div class="note w"><code>stripe trigger</code> sends a synthetic event, so it will not contain your <code>order_id</code> metadata. For a true end-to-end test, create a real checkout in test mode and pay with a test card.</div>
+<h3>Test cards (any future expiry, any CVC)</h3>
+<table>
+<tr><th>Card number</th><th>Behaviour</th></tr>
+<tr><td><code>4242 4242 4242 4242</code></td><td>Succeeds</td></tr>
+<tr><td><code>4000 0000 0000 0002</code></td><td>Declined</td></tr>
+<tr><td><code>4000 0000 0000 9995</code></td><td>Insufficient funds</td></tr>
+<tr><td><code>4000 0025 0000 3155</code></td><td>Requires 3D Secure authentication</td></tr>
+</table>
+<p class="file">Check Stripe's testing page for the current list of test cards.</p>
+<h3>Tests to write in your project</h3>
+<div class="grid">
+<div class="box"><b>Unit test</b>Mock <code>PaymentGateway</code>. Verify checkout saves a <code>PENDING</code> order and returns the URL.</div>
+<div class="box"><b><code>@WebMvcTest</code></b>Bad signature returns 400, valid returns 200. The webhook path needs no JWT.</div>
+<div class="box"><b>Service test</b>Handle the same event twice. The order is <code>PAID</code> once, and side effects ran once.</div>
+</div>
+</section>
+
+<section class="sec" id="s13">
+<h2><span>13</span>Check your understanding</h2>
+<p class="lead">Nine questions. Pick an answer to see why.</p>
+<div id="qz"></div>
+<div class="note" id="qs">Score: 0 / 9</div>
+</section>
+
+<section class="sec" id="s14">
+<h2><span>14</span>Your build plan for the store project</h2>
+<p class="lead">A five-day path. Tick days as you finish them. Send me each day's code and I will review it as before.</p>
+<div id="bp"></div>
+<div class="note">Product decisions to settle early: when to clear the cart (today it clears at checkout; with payments, clearing after payment is safer), whether to hold stock while an order is <code>PENDING</code>, and how long to wait before auto-canceling unpaid orders.</div>
+</section>
+
+<footer>This is a learning guide, not official Stripe documentation. Stripe's APIs, pricing and country availability change, so confirm details against the current Stripe docs before going live.</footer>
+</main>
+
+<script>
+function $(i){return document.getElementById(i)}
+function copyText(t,btn){var done=function(){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o},1200)};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fb(t);done()})}else{fb(t);done()}}
+function fb(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a)}
+document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){copyText(b.getAttribute('data-copy'),b)})});
+
+function stepper(id,actors,steps){
+var el=$(id),i=0;
+el.innerHTML='<div class="actors"></div><div class="sp"><span class="arr"></span><b></b><p></p></div><div class="ctl"><button class="pv">Back</button><span class="dots"></span><button class="p nx">Next</button></div>';
+var ac=el.querySelector('.actors'),dots=el.querySelector('.dots');
+actors.forEach(function(a){var d=document.createElement('div');d.className='actor';d.setAttribute('data-k',a[0]);d.innerHTML=a[1]+'<small>'+a[2]+'</small>';ac.appendChild(d)});
+steps.forEach(function(s,n){var d=document.createElement('i');d.addEventListener('click',function(){i=n;draw()});dots.appendChild(d)});
+function draw(){var s=steps[i];
+ac.querySelectorAll('.actor').forEach(function(a){var k=a.getAttribute('data-k');a.classList.toggle('f',k===s.f);a.classList.toggle('t',k===s.t)});
+el.querySelector('.arr').textContent='Step '+(i+1)+' of '+steps.length;
+el.querySelector('.sp b').textContent=s.title;el.querySelector('.sp p').textContent=s.text;
+dots.querySelectorAll('i').forEach(function(d,n){d.classList.toggle('on',n===i)});}
+el.querySelector('.pv').addEventListener('click',function(){i=(i+steps.length-1)%steps.length;draw()});
+el.querySelector('.nx').addEventListener('click',function(){i=(i+1)%steps.length;draw()});
+draw();}
+
+stepper('st1',[['c','Customer','cardholder'],['m','Your app','merchant'],['s','Stripe','gateway'],['n','Card network','Visa, Mastercard'],['i','Issuer bank','customer\'s bank'],['b','Your bank','payout target']],[
+{f:'c',t:'s',title:'The customer pays on Stripe\'s page',text:'Card details are typed into a Stripe-hosted form. They go to Stripe, not to your server. This is what keeps you out of the heavy PCI scope.'},
+{f:'s',t:'n',title:'Stripe sends an authorization request',text:'Stripe, working with its acquiring bank, sends the request over the card network (Visa, Mastercard and so on) toward the customer\'s bank.'},
+{f:'n',t:'i',title:'The issuer decides',text:'The customer\'s bank checks funds, fraud signals and card status. It may demand extra authentication such as a one-time code (3D Secure).'},
+{f:'i',t:'s',title:'Approved or declined comes back',text:'On approval the amount is reserved on the customer\'s account. This is authorization. Money has not reached you yet.'},
+{f:'s',t:'m',title:'Stripe tells your app',text:'The customer is redirected back to your site, and Stripe sends a signed webhook to your server. Trust the webhook, not the redirect.'},
+{f:'s',t:'b',title:'Settlement and payout',text:'Clearing and settlement happen later. Stripe adds the money to your balance and pays it out to your bank on a schedule, minus its fees.'}]);
+
+var PI=[['requires_payment_method','Created, but no payment method attached yet, or the last attempt failed. The customer can try again.','w'],['requires_confirmation','A payment method is attached, and the payment needs to be confirmed.','w'],['requires_action','The customer must do something, usually 3D Secure authentication.','w'],['processing','Submitted and waiting for the result. Common with bank-based methods.','w'],['requires_capture','Authorized and funds reserved, but not captured yet. Only when you chose manual capture.','a'],['succeeded','Paid. Safe to fulfil the order (confirm through your webhook).','ok'],['canceled','Canceled before it succeeded. Nothing was charged.','bad']];
+(function(){var c=$('pi-chips'),inf=$('pi-info');
+function show(n){var p=PI[n];inf.innerHTML='<span class="badge '+(p[2]==='a'?'':p[2])+'">'+p[0]+'</span><p>'+p[1]+'</p>';c.querySelectorAll('button').forEach(function(b,k){b.classList.toggle('on',k===n)})}
+PI.forEach(function(p,n){var b=document.createElement('button');b.textContent=p[0];b.addEventListener('click',function(){show(n)});c.appendChild(b)});show(0);})();
+
+function f2(n){return (Math.round(n*100)/100).toFixed(2)}
+function calc(){var a=+$('fa').value||0,p=+$('fp').value||0,f=+$('ff').value||0,r=+$('fr').value||0,k=$('fk').checked;
+var fee=a*p/100+f;if(a===0)fee=0;var net=a-fee;var after=net-r+(k?fee*Math.min(r,a)/(a||1):0);
+$('o1').textContent=f2(fee);$('o2').textContent=f2(net);$('o3').textContent=f2(after);$('o4').textContent=a?f2(fee/a*100)+'%':'-';}
+['fa','fp','ff','fr','fk'].forEach(function(i){$(i).addEventListener('input',calc);$(i).addEventListener('change',calc)});calc();
+function conv(){var d=+$('cc').value,v=parseFloat($('cv').value);
+if(isNaN(v)){$('cr').textContent='-';$('cj').textContent='';return}
+var m=Math.round(v*Math.pow(10,d));$('cr').textContent=m;
+$('cj').textContent='price.movePointRight('+d+').longValueExact()\n  // '+$('cv').value+' -> '+m+'\n\nSessionCreateParams.LineItem.PriceData.builder()\n  .setCurrency("'+$('cc').options[$('cc').selectedIndex].text.slice(0,3).toLowerCase()+'")\n  .setUnitAmount('+m+'L)';}
+$('cc').addEventListener('change',conv);$('cv').addEventListener('input',conv);conv();
+
+var G=[['Payment gateway','Business','A service that securely passes card or payment details between customer, merchant and banks. Stripe is one.'],['PSP (payment service provider)','Business','A company that lets merchants accept payments without a direct bank setup. Gateway and PSP are often used interchangeably.'],['Acquirer','Business','The merchant-side bank that receives card payments and settles funds.'],['Issuer','Business','The bank that issued the customer\'s card and approves or declines the charge.'],['Card network','Business','Visa, Mastercard, RuPay, Amex. Connects acquirers and issuers.'],['Authorization','Business','The issuer approves and reserves the amount. Money is not yet moved.'],['Capture','Business','Claiming the authorized money. Automatic by default, manual if you want to ship first.'],['Settlement','Business','The actual movement of funds between banks, after authorization, usually days.'],['Payout','Business','Stripe sending your balance to your bank account.'],['Chargeback / dispute','Business','The customer\'s bank reverses a payment after a complaint. You provide evidence and may lose.'],['Refund','Business','You return money to the customer, fully or partly.'],['PCI DSS','Business','The card data security standard. Hosted card fields keep your scope small.'],['3D Secure / SCA','Business','Extra customer authentication (OTP, banking app) that banks and regulations may require.'],['Merchant of record','Business','The legal seller responsible for tax and consumer rules. With Stripe, that is you.'],['Radar','Business','Stripe\'s fraud detection that scores and can block risky payments.'],['Checkout Session','Technical','A Stripe object for a hosted payment page. You create it with line items and get back a URL.'],['PaymentIntent','Technical','Stripe\'s object that tracks one payment through its states. Checkout creates it for you.'],['Payment Element','Technical','Stripe\'s embeddable payment form for custom pages.'],['Payment Link','Technical','A shareable payment URL created without code.'],['Price / Product','Technical','Stripe catalog objects. You can also send price data inline, as in this guide.'],['Customer','Technical','A Stripe record of a buyer, useful for saved cards and subscriptions.'],['Metadata','Technical','Key-value pairs you attach to Stripe objects, such as order_id, to link back to your database.'],['Webhook','Technical','An HTTP request Stripe sends to your server when something happens.'],['Event','Technical','The JSON object delivered by a webhook, with an id, a type, and the data object.'],['Signing secret','Technical','The whsec_ value used to verify that a webhook really came from Stripe.'],['Publishable key','Technical','pk_ key, safe to put in browser code. Can only create tokens and sessions on the client.'],['Secret key','Technical','sk_ key with full API power. Server only, never in git or the browser.'],['Restricted key','Technical','A key limited to specific permissions. Prefer it in production.'],['Idempotency key','Technical','A unique value sent with a request so a retry cannot create a duplicate.'],['Idempotent handler','Technical','Code that gives the same result if the same event is processed twice.'],['Test mode','Technical','Separate keys and data where nothing real is charged.'],['Stripe CLI','Technical','A tool that forwards events to localhost and can trigger test events.'],['Subscription / Invoice','Business','Recurring billing objects. Not needed for a one-off store checkout.'],['Stripe Connect','Business','Stripe\'s product for marketplaces that pay out to many sellers.']];
+(function(){var fl='all',q='';var box=$('gl');
+function draw(){box.innerHTML='';G.filter(function(g){return (fl==='all'||g[1]===fl)&&(g[0]+' '+g[2]).toLowerCase().indexOf(q)>-1}).forEach(function(g){var d=document.createElement('div');d.className='q';d.innerHTML='<p>'+g[0]+' <span class="badge '+(g[1]==='Business'?'':'ok')+'">'+g[1]+'</span></p><div class="ex" style="font-size:14px;margin:0"></div>';d.querySelector('.ex').textContent=g[2];box.appendChild(d)});
+if(!box.children.length)box.innerHTML='<p class="file">No matching terms.</p>'}
+$('gq').addEventListener('input',function(){q=this.value.toLowerCase();draw()});
+$('gf').querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){fl=b.getAttribute('data-f');$('gf').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});draw()})});draw();})();
+
+(function(){var a1=null,a2=null,out=$('rres');
+var R={link:['Payment Links','No backend work. Create a link in the dashboard and share it. Good for a quick sale, but it cannot tie into your own Order table, so it is not right for your store.'],chk:['Checkout Session (recommended for your store)','Your Spring Boot app creates a session and redirects to Stripe\'s hosted page. Least code, card data never touches your server, and metadata links the payment to your Order. You can customize colours and logo.'],el:['Payment Element with PaymentIntents','You embed Stripe\'s form in your own page and drive the PaymentIntent yourself. More work and more states to handle, and you need a frontend. Choose it when the checkout design must live in your own UI.']};
+function draw(){if(!a1||!a2){out.innerHTML='<p>Answer both questions to see a recommendation.</p>';return}
+var k=a1==='no'?'link':(a2==='yes'?'el':'chk');out.innerHTML='<b>'+R[k][0]+'</b><p>'+R[k][1]+'</p>'}
+function wire(id,set){$(id).querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){set(b.getAttribute('data-v'));$(id).querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});draw()})})}
+wire('rq1',function(v){a1=v});wire('rq2',function(v){a2=v});draw();})();
+
+stepper('st2',[['b','Browser','your frontend'],['a','Spring Boot','your API'],['d','Database','MySQL'],['s','Stripe','gateway']],[
+{f:'b',t:'a',title:'POST /api/checkout with the cart id',text:'The logged-in customer (JWT) starts checkout. Your CheckoutController calls CheckoutService, as today.'},
+{f:'a',t:'d',title:'Create the Order as PENDING',text:'Order.fromCart builds the order with prices read from your database, snapshotting unitPrice. Never trust prices sent by the browser.'},
+{f:'a',t:'s',title:'Create a Checkout Session',text:'StripePaymentGateway sends line items, success and cancel URLs, and metadata order_id. Amounts are whole cents.'},
+{f:'s',t:'a',title:'Stripe returns a session id and a hosted URL',text:'Save the session id on the order (paymentSessionId). It lets you reconcile later.'},
+{f:'a',t:'b',title:'Respond with the checkout URL',text:'CheckoutResponse now carries the checkoutUrl. The frontend redirects the browser to it.'},
+{f:'b',t:'s',title:'The customer pays on Stripe',text:'Card details, 3D Secure and validation all happen on Stripe\'s page. Your server is not involved.'},
+{f:'s',t:'a',title:'Stripe sends a signed webhook',text:'checkout.session.completed arrives at POST /api/checkout/webhook with a Stripe-Signature header. No JWT, so this path must be public.'},
+{f:'a',t:'d',title:'Verify, then update the order once',text:'Verify the signature on the raw body, skip seen event ids, and move PENDING to PAID only if the amount matches.'},
+{f:'b',t:'a',title:'The success page polls your API',text:'The redirect only shows a "confirming payment" screen. It polls GET /api/orders/{id} until the status is PAID.'}]);
+
+var C=[
+{t:'1 Dependency',f:'pom.xml',n:'Add the official Java SDK. Pick the latest version from Maven Central, and keep Stripe\'s API version in mind when you upgrade.',c:'<dependency>\n    <groupId>com.stripe</groupId>\n    <artifactId>stripe-java</artifactId>\n    <version><!-- latest from Maven Central --></version>\n</dependency>'},
+{t:'2 Config',f:'application.yaml and config/StripeConfig.java',n:'Same pattern as your JwtConfig: secrets come from environment variables, never from source code. Keep test and live keys in different environments.',c:'stripe:\n  secret-key: \${STRIPE_SECRET_KEY}\n  webhook-secret-key: \${STRIPE_WEBHOOK_SECRET}\n  site-url: http://localhost:3000\n\n// --------------------------------------\n@Configuration\n@ConfigurationProperties(prefix = "stripe")\n@Data\npublic class StripeConfig {\n    private String secretKey;\n    private String webhookSecretKey;\n    private String siteUrl;\n}'},
+{t:'3 Migration',f:'db/migration/V5__add_payment_columns.sql',n:'Add a new migration. Never edit V1 to V4 once applied. Remember that spring.flyway.enabled is false in your yaml, so enable it or run the migration yourself. The second table lets you remember which webhook events you already handled.',c:'ALTER TABLE orders ADD COLUMN payment_session_id VARCHAR(255) NULL;\n\nCREATE TABLE processed_webhook_events (\n    event_id     VARCHAR(255) NOT NULL PRIMARY KEY,\n    processed_at DATETIME(6)  NOT NULL\n);\n\n// Order.java gets:  @Column(name = "payment_session_id") private String paymentSessionId;'},
+{t:'4 Gateway',f:'services/PaymentGateway.java and StripePaymentGateway.java',n:'Hide Stripe behind an interface. Your business code depends on PaymentGateway, so moving to another provider later only means writing a new implementation, and tests can mock it.',c:'public interface PaymentGateway {\n    CheckoutSession createCheckoutSession(Order order);\n}\n\npublic record CheckoutSession(String id, String url) {}\n\n@Service\n@RequiredArgsConstructor\npublic class StripePaymentGateway implements PaymentGateway {\n\n    private final StripeConfig config;\n\n    @PostConstruct\n    void init() { Stripe.apiKey = config.getSecretKey(); }\n\n    @Override\n    public CheckoutSession createCheckoutSession(Order order) {\n        try {\n            var builder = SessionCreateParams.builder()\n                .setMode(SessionCreateParams.Mode.PAYMENT)\n                .setSuccessUrl(config.getSiteUrl() + "/checkout-success?orderId=" + order.getId())\n                .setCancelUrl(config.getSiteUrl() + "/checkout-cancel")\n                .putMetadata("order_id", order.getId().toString());\n\n            order.getItems().forEach(item -> builder.addLineItem(\n                SessionCreateParams.LineItem.builder()\n                    .setQuantity(item.getQuantity().longValue())\n                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()\n                        .setCurrency("usd")\n                        .setUnitAmount(item.getUnitPrice().movePointRight(2).longValueExact())\n                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()\n                            .setName(item.getProduct().getName())\n                            .build())\n                        .build())\n                    .build()));\n\n            var session = Session.create(builder.build());\n            return new CheckoutSession(session.getId(), session.getUrl());\n        } catch (StripeException e) {\n            throw new PaymentException("Error creating a checkout session");\n        }\n    }\n}'},
+{t:'5 Checkout',f:'services/CheckoutService.java and dtos/CheckoutResponse.java',n:'Your CheckoutController is already @Transactional, so a PaymentException (a RuntimeException) rolls the order back if Stripe fails. Note the cart is no longer cleared here. Clear it once the payment is confirmed, in the webhook handler.',c:'public CheckoutResponse checkout(CheckoutRequest request) {\n    var cart = cartRepository.getCartWithItems(request.getCartId());\n    if (cart == null) throw new CartNotFoundException();\n    if (cart.isEmpty()) throw new CartEmptyException();\n\n    Order order = Order.fromCart(cart, authService.getCurrentUser());\n    orderRepository.save(order);                       // PENDING, has an id now\n\n    var session = paymentGateway.createCheckoutSession(order);\n    order.setPaymentSessionId(session.id());\n\n    return new CheckoutResponse(order.getId(), session.url());\n}\n\n// CheckoutResponse: add  private final String checkoutUrl;'},
+{t:'6 Webhook',f:'controllers/CheckoutController.java',n:'Two rules: take the raw body as a String, and verify before you do anything else. Return 400 for a bad signature so Stripe knows it failed.',c:'@PostMapping("/webhook")\npublic ResponseEntity<Void> handleWebhook(\n        @RequestHeader("Stripe-Signature") String signature,\n        @RequestBody String payload) {\n    try {\n        Event event = Webhook.constructEvent(\n            payload, signature, stripeConfig.getWebhookSecretKey());\n        paymentService.handleEvent(event);\n        return ResponseEntity.ok().build();\n    } catch (SignatureVerificationException e) {\n        return ResponseEntity.badRequest().build();\n    }\n}\n\n@ExceptionHandler(PaymentException.class)\npublic ResponseEntity<ErrorDto> handlePayment(PaymentException ex) {\n    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)\n        .body(new ErrorDto(ex.getMessage()));\n}'},
+{t:'7 Handler',f:'services/PaymentService.java',n:'This is where correctness lives. It dedupes by event id, guards by current status, and checks the amount. For delayed payment methods, also handle the async payment succeeded event. getObject() can be empty if the event\'s API version does not match the SDK, so check the SDK docs on deserialization.',c:'@Service\n@RequiredArgsConstructor\npublic class PaymentService {\n\n    private final OrderRepository orderRepository;\n    private final ProcessedEventRepository processedEvents;\n\n    @Transactional\n    public void handleEvent(Event event) {\n        if (processedEvents.existsById(event.getId())) return;   // duplicate delivery\n\n        switch (event.getType()) {\n            case "checkout.session.completed" -> onCompleted(event);\n            case "checkout.session.expired"   -> onExpired(event);\n            default -> { }                                       // ignore other events\n        }\n        processedEvents.save(new ProcessedEvent(event.getId(), Instant.now()));\n    }\n\n    private void onCompleted(Event event) {\n        var session = (Session) event.getDataObjectDeserializer().getObject().orElseThrow();\n        if (!"paid".equals(session.getPaymentStatus())) return;  // delayed methods\n\n        Order order = findOrder(session);\n        if (order.getStatus() != OrderStatus.PENDING) return;     // never overwrite\n\n        long expected = order.getTotalPrice().movePointRight(2).longValueExact();\n        if (!Objects.equals(session.getAmountTotal(), expected))\n            throw new PaymentException("Amount mismatch for order " + order.getId());\n\n        order.setStatus(OrderStatus.PAID);\n        // clear the cart, send the confirmation email, reduce stock\n    }\n\n    private void onExpired(Event event) {\n        var session = (Session) event.getDataObjectDeserializer().getObject().orElseThrow();\n        Order order = findOrder(session);\n        if (order.getStatus() == OrderStatus.PENDING) order.setStatus(OrderStatus.CANCELED);\n    }\n\n    private Order findOrder(Session session) {\n        Long id = Long.valueOf(session.getMetadata().get("order_id"));\n        return orderRepository.findById(id).orElseThrow(OrderNotFoundException::new);\n    }\n}'},
+{t:'8 Security',f:'config/SecurityConfig.java',n:'Stripe cannot send your JWT, so this one path is public. The signature check is its authentication. Everything else, including POST /api/checkout, still requires a token.',c:'.authorizeHttpRequests(c -> c\n    .requestMatchers("/api/carts/**").permitAll()\n    .requestMatchers(HttpMethod.POST, "/api/users/**").permitAll()\n    .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()\n    .requestMatchers(HttpMethod.POST, "/api/checkout/webhook").permitAll()   // new\n    .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())\n    .anyRequest().authenticated()\n)'}];
+(function(){var bar=$('ct');
+function show(n){var c=C[n];$('cf').textContent=c.f;$('cb').textContent=c.c.replace(/\\\$/g,'$');$('cn').textContent=c.n;bar.querySelectorAll('button').forEach(function(b,k){b.classList.toggle('on',k===n)});window._cn=n}
+C.forEach(function(c,n){var b=document.createElement('button');b.textContent=c.t;b.addEventListener('click',function(){show(n)});bar.appendChild(b)});
+$('ccp').addEventListener('click',function(){copyText($('cb').textContent,this)});show(0);})();
+
+function sha256(b){
+var k=[],h=[],n=2,i,o;
+while(k.length<64){var pr=true;for(var d=2;d*d<=n;d++)if(n%d===0){pr=false;break}
+if(pr){if(h.length<8)h.push(((Math.sqrt(n)%1)*4294967296)>>>0);k.push(((Math.cbrt(n)%1)*4294967296)>>>0)}n++}
+function ror(x,c){return (x>>>c)|(x<<(32-c))}
+var l=b.length,m=new Uint8Array(((l+9+63)>>6)<<6);m.set(b);m[l]=128;
+var bl=l*8;m[m.length-4]=(bl>>>24)&255;m[m.length-3]=(bl>>>16)&255;m[m.length-2]=(bl>>>8)&255;m[m.length-1]=bl&255;
+var w=new Array(64);
+for(o=0;o<m.length;o+=64){
+for(i=0;i<16;i++)w[i]=(m[o+4*i]<<24)|(m[o+4*i+1]<<16)|(m[o+4*i+2]<<8)|m[o+4*i+3];
+for(i=16;i<64;i++){var s0=ror(w[i-15],7)^ror(w[i-15],18)^(w[i-15]>>>3),s1=ror(w[i-2],17)^ror(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+var a=h[0],bb=h[1],c=h[2],dd=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+for(i=0;i<64;i++){var S1=ror(e,6)^ror(e,11)^ror(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+k[i]+w[i])|0,S0=ror(a,2)^ror(a,13)^ror(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;
+hh=g;g=f;f=e;e=(dd+t1)|0;dd=c;c=bb;bb=a;a=(t1+t2)|0}
+h[0]=(h[0]+a)|0;h[1]=(h[1]+bb)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+dd)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+hh)|0}
+var out=new Uint8Array(32);for(i=0;i<8;i++){out[4*i]=h[i]>>>24;out[4*i+1]=(h[i]>>>16)&255;out[4*i+2]=(h[i]>>>8)&255;out[4*i+3]=h[i]&255}
+return out}
+function hmacBytes(key,msg){var bs=64;if(key.length>bs)key=sha256(key);var ip=new Uint8Array(bs+msg.length),op=new Uint8Array(bs+32),i;
+for(i=0;i<bs;i++){var kb=i<key.length?key[i]:0;ip[i]=kb^54;op[i]=kb^92}
+ip.set(msg,bs);op.set(sha256(ip),bs);return sha256(op)}
+async function hmac(secret,msg){var e=new TextEncoder(),s;
+if(window.crypto&&crypto.subtle){try{var k=await crypto.subtle.importKey('raw',e.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);s=new Uint8Array(await crypto.subtle.sign('HMAC',k,e.encode(msg)))}catch(x){s=null}}
+if(!s)s=hmacBytes(e.encode(secret),e.encode(msg));
+return Array.from(s).map(function(b){return b.toString(16).padStart(2,'0')}).join('')}
+var sent=null;
+function res(ok,t,d){$('w-rs').innerHTML='<span class="badge '+(ok?'ok':'bad')+'">'+t+'</span><p>'+d+'</p>'}
+$('w-dl').addEventListener('input',function(){$('w-dv').textContent=this.value});
+$('w-sign').addEventListener('click',async function(){
+var t=Math.floor(Date.now()/1000),body=$('w-pl').value,sig=await hmac($('w-s1').value,t+'.'+body);
+sent={t:t,sig:sig,body:body};
+$('w-hd').textContent='Stripe-Signature: t='+t+',v1='+sig;$('w-rb').value=body;$('w-rs').textContent='Delivered. Now press Verify, or tamper first.';});
+$('w-tm').addEventListener('click',function(){var v=$('w-rb').value;$('w-rb').value=v.indexOf('1999')>-1?v.replace('1999','199'):v+' ';});
+$('w-vf').addEventListener('click',async function(){
+if(!sent){res(false,'Nothing to verify','Press "Sign and send" first.');return}
+var age=(+$('w-dl').value)*60;
+var exp=await hmac($('w-s2').value,sent.t+'.'+$('w-rb').value);
+if(exp!==sent.sig){res(false,'Rejected: signature mismatch','The body or the secret differs from what was signed. In Spring, Webhook.constructEvent throws SignatureVerificationException, and you return 400.');return}
+if(age>300){res(false,'Rejected: timestamp too old','The signature is valid but the request is '+(age/60)+' minutes old, past the 5 minute tolerance. This blocks replays of captured requests.');return}
+res(true,'Accepted','Signature valid and timestamp fresh. Now your handler can safely process the event.');});
+
+(function(){var st={s:'PENDING',e:0,seen:{}},lg=$('sm-lg');
+function log(c,t){var d=document.createElement('div');d.className=c;d.textContent=t;lg.appendChild(d);lg.scrollTop=lg.scrollHeight}
+function draw(){var b=$('sm-st');b.textContent=st.s;b.className='badge '+(st.s==='PAID'?'ok':st.s==='CANCELED'?'bad':'w');$('sm-em').textContent=st.e;$('sm-em').style.color=st.e>1?'var(--bad)':''}
+var EV=[
+{n:'Payment completed',id:'evt_1',type:'checkout.session.completed'},
+{n:'Duplicate delivery of that event',id:'evt_1',type:'checkout.session.completed',dup:1},
+{n:'Session expired',id:'evt_2',type:'checkout.session.expired'},
+{n:'Customer lands on success page',id:null,type:'redirect'},
+{n:'Late expired event after paying',id:'evt_3',type:'checkout.session.expired'}];
+function fire(ev){var safe=$('sm-safe').checked;log('',ev.type+(ev.id?' ('+ev.id+')':'')+' received');
+if(ev.type==='redirect'){
+if(safe){log('w','Safe: only shows "confirming payment". Status unchanged ('+st.s+').')}
+else{if(st.s!=='PAID'){st.s='PAID';st.e++;log('bad','Unsafe: marked PAID from the redirect, with no payment check. Anyone can open that URL.')}else{st.e++;log('bad','Unsafe: ran the paid logic again, another email.')}}
+draw();return}
+if(safe){
+if(st.seen[ev.id]){log('w','Ignored: event id already processed.');return}
+st.seen[ev.id]=1;
+if(ev.type==='checkout.session.completed'){if(st.s!=='PENDING'){log('w','Ignored: order is '+st.s+', not PENDING.')}else{st.s='PAID';st.e++;log('ok','Order moved to PAID, 1 email sent.')}}
+else{if(st.s!=='PENDING'){log('w','Ignored: order is '+st.s+', so it is not canceled.')}else{st.s='CANCELED';log('ok','Order moved to CANCELED.')}}
+}else{
+if(ev.type==='checkout.session.completed'){st.s='PAID';st.e++;log(ev.dup?'bad':'ok',ev.dup?'Unsafe: processed again. Duplicate email, stock reduced twice.':'Order set to PAID, email sent.')}
+else{st.s='CANCELED';log(st.e>0?'bad':'ok',st.e>0?'Unsafe: a paid order was overwritten with CANCELED.':'Order set to CANCELED.')}}
+draw();}
+var bt=$('sm-bt');EV.forEach(function(ev){var b=document.createElement('button');b.textContent=ev.n;b.addEventListener('click',function(){fire(ev)});bt.appendChild(b)});
+$('sm-rs').addEventListener('click',function(){st={s:'PENDING',e:0,seen:{}};lg.innerHTML='';draw()});
+$('sm-safe').addEventListener('change',function(){log('w','Safe handler '+(this.checked?'on':'off'))});draw();})();
+
+var SC=['The secret key lives only in environment variables or a secrets manager, never in git or the frontend.','Only the publishable key (if any) is ever sent to the browser.','The webhook verifies Stripe-Signature using the raw request body.','Only the webhook path is public. Every other endpoint still needs a JWT.','Prices and totals are computed on the server from the database, never read from the client.','The handler is idempotent: it stores event ids and only changes a PENDING order.','The webhook compares the paid amount with the order total before marking PAID.','The success redirect never marks an order paid.','The webhook returns 2xx quickly, and slow work happens after the event is recorded.','Logs contain event ids, never card data or secrets.','Production uses HTTPS and separate live keys, ideally restricted keys.','A reconciliation job finds old PENDING orders and asks Stripe for their real status.'];
+(function(){var b=$('sc');SC.forEach(function(t,i){var l=document.createElement('label');l.className='chk';l.style.margin='0';l.innerHTML='<input type="checkbox"><span></span>';l.querySelector('span').textContent=t;l.querySelector('input').addEventListener('change',upd);b.appendChild(l)});
+function upd(){var n=b.querySelectorAll('input:checked').length;$('sc-r').textContent=n+' of '+SC.length+' ticked'+(n===SC.length?'. Production-grade thinking.':'.')}upd();})();
+
+var Q=[
+['Where should the customer type their card number?',['On a form served by your Spring Boot app','On Stripe\'s hosted page or Stripe Elements','Into a JSON body sent to your API'],1,'Card data should go straight to Stripe. That keeps your server out of the heavy PCI scope.'],
+['Which signal should mark an order PAID?',['The customer reaching the success page','The browser calling your API to say it paid','A verified webhook from Stripe'],2,'The redirect can be faked or skipped. The signed webhook is the reliable server-to-server signal.'],
+['Why must you verify the signature on the raw body?',['The signature covers the exact bytes, and re-serializing parsed JSON changes them','Raw bodies are faster to parse','Spring rejects parsed bodies'],0,'HMAC is over exact bytes. A re-serialized object can differ in spacing or field order.'],
+['The same webhook event arrives twice. What should happen?',['Process both, to be safe','Process the first, ignore the second','Return an error so Stripe stops'],1,'Delivery is at least once. Dedupe by event id and guard transitions by current status.'],
+['How do you send 19.99 USD to Stripe?',['19.99','1999','"19.99"'],1,'Stripe uses whole numbers in the smallest unit (cents).'],
+['Which key may appear in browser code?',['Secret key (sk_)','Webhook signing secret (whsec_)','Publishable key (pk_)'],2,'Only the publishable key is meant for the browser.'],
+['What is the difference between authorization and capture?',['Authorization reserves the money, capture claims it','They are the same thing','Capture happens first'],0,'Authorization holds the amount on the card. Capture takes it. Auto-capture does both back to back.'],
+['What is a chargeback?',['You refund a customer','The customer\'s bank reverses a payment after a dispute','Stripe\'s fee for a payment'],1,'Chargebacks are started by the cardholder\'s bank. You can lose the amount plus a fee.'],
+['Why add a PaymentGateway interface instead of calling Stripe everywhere?',['It is required by Spring','It isolates the provider so you can mock it in tests and swap providers later','It makes Stripe faster'],1,'Your business logic depends on your own abstraction, not on one vendor\'s SDK.']];
+(function(){var b=$('qz'),sc=0,ans={};
+Q.forEach(function(q,i){var d=document.createElement('div');d.className='q';d.innerHTML='<p></p><div></div><div class="ex"></div>';d.querySelector('p').textContent=(i+1)+'. '+q[0];
+q[1].forEach(function(o,k){var bt=document.createElement('button');bt.className='opt';bt.textContent=o;bt.addEventListener('click',function(){if(ans[i]!==undefined)return;ans[i]=k;
+d.querySelectorAll('.opt').forEach(function(x,n){if(n===q[2])x.classList.add('good');else if(n===k)x.classList.add('nope')});
+if(k===q[2])sc++;d.querySelector('.ex').textContent=(k===q[2]?'Correct. ':'Not quite. ')+q[3];$('qs').textContent='Score: '+sc+' / '+Q.length+' ('+Object.keys(ans).length+' answered)'});d.children[1].appendChild(bt)});
+b.appendChild(d)});$('qs').textContent='Score: 0 / '+Q.length;})();
+
+var BP=[['Day 1: Stripe setup','Create a test-mode account, install the Stripe CLI, set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, and add StripeConfig. Confirm the app still starts.'],['Day 2: Data and gateway','Write the V5 migration, add Order.paymentSessionId and the processed events entity, and create PaymentGateway, StripePaymentGateway and PaymentException.'],['Day 3: Checkout creates a session','Change CheckoutService and CheckoutResponse. Pay with the 4242 test card and confirm Stripe shows the payment, even though the order stays PENDING.'],['Day 4: Webhook','Add the webhook endpoint, PaymentService and the SecurityConfig rule. Use stripe listen and watch the order move to PAID.'],['Day 5: Harden and test','Add idempotency checks, the amount comparison and the expired handler. Write the three tests from section 12, and a reconciliation job for stale PENDING orders.']];
+(function(){var b=$('bp'),k='stripeBuild',s=[];try{s=JSON.parse(localStorage.getItem(k))||[]}catch(e){}
+BP.forEach(function(p,i){var l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox"><span><b></b><br><span style="color:var(--t2)"></span></span>';l.querySelector('b').textContent=p[0];l.querySelector('span span').textContent=p[1];var c=l.querySelector('input');c.checked=!!s[i];c.addEventListener('change',function(){var a=[];b.querySelectorAll('input').forEach(function(x){a.push(x.checked)});try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}});b.appendChild(l)})})();
+
+(function(){var secs=document.querySelectorAll('.sec'),nav=$('nav'),key='stripeLearn',st={};
+try{st=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
+function upd(){var n=0;secs.forEach(function(s){var d=!!st[s.id];if(d)n++;s.querySelector('.done-row button').classList.toggle('on',d);nav.querySelector('[href="#'+s.id+'"]').classList.toggle('done',d)});
+$('pt').textContent=n+' / '+secs.length+' understood';$('prog').style.width=Math.round(n/secs.length*100)+'%'}
+secs.forEach(function(s,i){var a=document.createElement('a');a.href='#'+s.id;a.textContent=(i+1)+' '+s.querySelector('h2').textContent.replace(/^\d+/,'').trim().split(' ').slice(0,3).join(' ');nav.appendChild(a);
+var r=document.createElement('div');r.className='done-row';r.innerHTML='<button type="button">Mark as understood</button>';r.querySelector('button').addEventListener('click',function(){st[s.id]=!st[s.id];try{localStorage.setItem(key,JSON.stringify(st))}catch(e){}upd()});s.appendChild(r)});
+upd();})();
+</script>
+</body>
+</html>
